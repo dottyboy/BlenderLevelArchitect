@@ -18200,7 +18200,7 @@ def world_build(context, w, chunk_cells=64, monuments=True, skin=""):
             plan["transform"] = {"x": p["x"], "y": p["y"], "z": p["z"], "rot": float(rng.uniform(0.0, 360.0))}
             plan["style"] = "ink" if skin == "ink" else styles.get(p["biome"])
             if skin == "ink":
-                plan["paper"] = "white"
+                plan["paper"] = {"castle": "grey", "fortress": "grey", "tower": "grey", "town": "grey", "hamlet": "old", "huts": "old", "farm": "old", "mansion": "old", "rock_city": "cream"}.get(p["kind"], "white")      # a paper for each kind of place
                 plan["ink_textures"] = True
             plan_write_to_blend(scene, plan)
             plan_build(context, plan)
