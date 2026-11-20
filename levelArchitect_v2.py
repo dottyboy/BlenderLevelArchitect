@@ -17655,7 +17655,7 @@ WG_MONUMENTS = (
     dict(kind="town", plan="TOWN", count=1, radius=70.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(3.0, 45.0), water=(20.0, 900.0)),
     dict(kind="castle", plan="CASTLE", count=2, radius=45.0, biomes=(WG_MEADOW, WG_FOREST, WG_TUNDRA), slope=0.16, height=(25.0, 75.0), water=(0.0, 9999.0)),
     dict(kind="fortress", plan="FORTRESS", count=2, radius=50.0, biomes=(WG_MEADOW, WG_FOREST, WG_DESERT, WG_TUNDRA), slope=0.14, height=(8.0, 70.0), water=(0.0, 9999.0)),
-    dict(kind="rock_city", plan="ROCK", count=1, radius=65.0, biomes=(WG_MOUNTAIN, WG_FOREST, WG_TUNDRA), slope=0.55, height=(45.0, 120.0), water=(0.0, 9999.0), min_slope=0.18),
+    dict(kind="rock_city", plan="ROCK", count=1, radius=130.0, biomes=(WG_MOUNTAIN, WG_FOREST, WG_TUNDRA), slope=0.25, height=(45.0, 120.0), water=(0.0, 9999.0), min_slope=0.02),
     dict(kind="mansion", plan="MANSION", count=1, radius=55.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(2.5, 30.0), water=(0.0, 300.0)),
     dict(kind="hamlet", plan="HAMLET", count=4, radius=38.0, biomes=(WG_MEADOW, WG_FOREST, WG_TUNDRA), slope=0.12, height=(2.5, 50.0), water=(0.0, 9999.0)),
     dict(kind="farm", plan="FARM", count=5, radius=32.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(2.5, 40.0), water=(0.0, 600.0)),
@@ -18210,6 +18210,32 @@ def world_build(context, w, chunk_cells=64, monuments=True, skin=""):
     return {"chunks": chunks, "collection": coll, "skin": skin}
 
 
+def _gltf_flat_colours(prefix="LA_Rock_"):
+    """glTF cannot carry procedural shaders: a rock material whose Base Color comes from a noise ramp would export white (a white mountain in a game engine). For the export
+    those materials get their viewport colour as a plain Base Color; returns the undo list for `_gltf_restore_colours`."""
+    undo = []
+    for mat in bpy.data.materials:
+        if not mat.name.startswith(prefix) or not mat.use_nodes:
+            continue
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if bsdf is None:
+            continue
+        sock = bsdf.inputs['Base Color']
+        if not sock.is_linked:
+            continue
+        link = sock.links[0]
+        undo.append((mat, link.from_socket, sock, tuple(sock.default_value)))
+        mat.node_tree.links.remove(link)
+        sock.default_value = tuple(mat.diffuse_color)
+    return undo
+
+
+def _gltf_restore_colours(undo):
+    for mat, from_socket, sock, old in undo:
+        mat.node_tree.links.new(from_socket, sock)
+        sock.default_value = old
+
+
 def world_export_chunks(context, w, built, folder):
     """Exports a built world (the dict `world_build` returned) as one glTF per chunk (ground, water, rivers, roads and the monuments inside it) plus world.json, the
     gla-worldgen/1 manifest extended with `chunks` (id, file, centre, size, monuments); the maps (height16.png, biome.png, overview.png) are written beside it.
@@ -18219,6 +18245,7 @@ def world_export_chunks(context, w, built, folder):
     previous = scene.wfc_export_binary
     scene.wfc_export_binary = True
     chunks = []
+    flat = _gltf_flat_colours() if not built.get("skin") else []
     try:
         for cid in sorted(built["chunks"]):
             info = built["chunks"][cid]
@@ -18232,6 +18259,7 @@ def world_export_chunks(context, w, built, folder):
             chunks.append({"id": cid, "glb": fn, "x": round(info["x"], 3), "y": round(info["y"], 3), "size": info["size"], "monuments": list(info["monuments"])})
     finally:
         scene.wfc_export_binary = previous
+        _gltf_restore_colours(flat)
     files = world_write(w, folder)
     man = json.load(open(os.path.join(folder, "world.json"), encoding="utf-8"))
     man["chunks"] = chunks
@@ -19568,7 +19596,8 @@ def _terrain_scatter(context, tp, sampler, pads, seed, path, world, sea_level, w
                     variants[vkey] = (_build_rock_mesh(seed + vkey[1] * 7), {1: 1})
             soup, mat_map = variants[vkey]
             scale = rng.uniform(0.85, 1.25) if kind in ("rock", "bush") else rng.uniform(0.7, 1.4) if kind in ("grass", "flower") else 1.0
-            merged.append(soup, rot=rng.uniform(0.0, 2 * math.pi), sx=scale, sy=scale, offset=(x, y, z - 0.15), mat_map=mat_map)
+            sink = 0.15 + (min(slope, 1.0) * 1.5 * scale if kind == "rock" else 0.0)           # a rock on a slope is sunk in by its radius times the slope: the downhill side must not hang in the air
+            merged.append(soup, rot=rng.uniform(0.0, 2 * math.pi), sx=scale, sy=scale, offset=(x, y, z - sink), mat_map=mat_map)
             placed += 1
         if placed:
             mesh = merged.to_mesh("Scatter_%s_%d" % (kind, si))
