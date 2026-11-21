@@ -4515,7 +4515,7 @@ def _build_masonry_wall_mesh(
             wb = _WallRunBuilder(
                 length + ext_s + ext_e, wall_height, wall_thickness, battlements=False, seed=seed + seq,
                 stones=int(length * wall_height * 0.2), ruin=ruin, plinth=False, rubble=False,
-                end_caps=(not corner_s, not corner_e),
+                end_caps=(not corner_s or axis == 'h', not corner_e or axis == 'h'),      # the horizontal run's extended end is the outer face of the corner: it must be closed
             )
             seq += 1
             for _, _, cell in run:
@@ -11621,7 +11621,7 @@ def _build_house_mesh(kind, p, seed):
         inset = t if i % 2 else 0.0
         L = spans[i] + t - 2.0 * inset
         wb = _WallRunBuilder(L, H + parapet, t, battlements=False, seed=seed + 11 * i, ruin=ruin,
-                             stones=int(L * (H + parapet) * 0.3 * stones_scale))
+                             stones=int(L * (H + parapet) * 0.3 * stones_scale), end_caps=(i % 2 == 0))      # the south and north runs cover the corner squares: close their ends
         side = "SENW"[i]
         if side in door_sides:
             wb.add_opening(L / 2.0, p["door_width"], nb * h, min(p["door_height"], wb.Hs - nb * h - 0.5), p["door_style"])
@@ -14432,7 +14432,7 @@ def _sw_wall(soup, rng, W, D, H, t, floors, fh, seed):
     for i, ((cx, cy), (dx, dy, rot)) in enumerate(zip(corners, dirs)):
         inset = t if i % 2 else 0.0
         L = spans[i] + t - 2.0 * inset
-        wb = _WallRunBuilder(L, H, t, battlements=False, seed=seed + 11 * i, ruin=0.0, stones=int(L * H * 0.03))
+        wb = _WallRunBuilder(L, H, t, battlements=False, seed=seed + 11 * i, ruin=0.0, stones=int(L * H * 0.03), end_caps=(i % 2 == 0))
         n = max(2, int((spans[i] - 4.0) / 5.0))
         for k in range(floors):
             for j in range(n):
