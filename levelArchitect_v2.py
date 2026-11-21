@@ -18265,6 +18265,36 @@ def _gltf_restore_colours(undo):
         sock.default_value = old
 
 
+def _gltf_shrink_images(max_px=512):
+    """Style packs carry 1024 x 887 albedo and normal maps; a world chunk with a dozen of them became a 40 MB file and a heavy load for an engine. For the export every image
+    larger than `max_px` is swapped (in the image nodes) for a scaled copy; returns the undo list for `_gltf_restore_images`. The originals are never touched."""
+    undo, copies = [], {}
+    for mat in bpy.data.materials:
+        if not mat.use_nodes:
+            continue
+        for nd in mat.node_tree.nodes:
+            img = getattr(nd, "image", None) if nd.type == 'TEX_IMAGE' else None
+            if img is None or max(img.size[0], img.size[1]) <= max_px:
+                continue
+            if img.name not in copies:
+                cp = img.copy()
+                k = max_px / float(max(img.size[0], img.size[1]))
+                cp.scale(max(1, int(img.size[0] * k)), max(1, int(img.size[1] * k)))
+                copies[img.name] = cp
+            undo.append((nd, img, copies[img.name]))
+            nd.image = copies[img.name]
+    return undo
+
+
+def _gltf_restore_images(undo):
+    seen = set()
+    for nd, img, cp in undo:
+        nd.image = img
+        if cp.name not in seen:
+            seen.add(cp.name)
+            bpy.data.images.remove(cp)
+
+
 def world_export_chunks(context, w, built, folder):
     """Exports a built world (the dict `world_build` returned) as one glTF per chunk (ground, water, rivers, roads and the monuments inside it) plus world.json, the
     gla-worldgen/1 manifest extended with `chunks` (id, file, centre, size, monuments); the maps (height16.png, biome.png, overview.png) are written beside it.
@@ -18275,6 +18305,7 @@ def world_export_chunks(context, w, built, folder):
     scene.wfc_export_binary = True
     chunks = []
     flat = _gltf_flat_colours() if not built.get("skin") else []
+    shrunk = _gltf_shrink_images()
     try:
         for cid in sorted(built["chunks"]):
             info = built["chunks"][cid]
@@ -18289,6 +18320,7 @@ def world_export_chunks(context, w, built, folder):
     finally:
         scene.wfc_export_binary = previous
         _gltf_restore_colours(flat)
+        _gltf_restore_images(shrunk)
     files = world_write(w, folder)
     man = json.load(open(os.path.join(folder, "world.json"), encoding="utf-8"))
     man["chunks"] = chunks
