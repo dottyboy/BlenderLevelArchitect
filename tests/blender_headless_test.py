@@ -5974,6 +5974,16 @@ check("World gen: monuments keep their distance (radii plus margin)", all(
 _n3 = _hh.shape[0]; _c3 = (_n3 - 1) / 2.0
 check("World gen: the ground under a monument is levelled to its pad height", all(
     abs(float(wgw["height"][int(round(p_["y"] / 8.0 + _c3)), int(round(p_["x"] / 8.0 + _c3))]) - p_["pad"]) < 0.6 for p_ in wgw["monuments"]))
+_fp_ok = True
+_wet = 0
+for _p in wgw["monuments"]:
+    _m = addon._wg_disk_mask(_n3, 8.0, [(_p["x"], _p["y"], _p["radius"])])
+    _fp_ok = _fp_ok and float(_np3.abs(wgw["height"][_m] - _p["pad"]).max()) < 0.6
+    _wet += int((wgw["river"][_m] | wgw["lake"][_m]).sum())
+check("World gen: the whole footprint of a monument is level (not just its middle) and no river or lake runs through it", _fp_ok and _wet == 0 and len(wgw["monuments"]) >= 3, str(_wet))
+_wgb = addon.generate_world(2000.0, 4.0, 11)
+check("World gen: monuments get their real footprint radius (a town is wider than a hamlet, a tower is smallest)", {s_["kind"]: s_["radius"] for s_ in addon.WG_MONUMENTS}["town"] > {s_["kind"]: s_["radius"] for s_ in addon.WG_MONUMENTS}["hamlet"] > {s_["kind"]: s_["radius"] for s_ in addon.WG_MONUMENTS}["tower"]
+      and any(p_["kind"] == "town" for p_ in _wgb["monuments"]))
 _par = {p_["id"]: p_["id"] for p_ in wgw["monuments"]}
 def _find(a_):
     while _par[a_] != a_:

@@ -17649,18 +17649,19 @@ def world_chunk_groups(scene, plan_id):
 # ==============================================================================
 WG_BIOMES = ("ocean", "beach", "meadow", "forest", "desert", "tundra", "snow", "mountain")
 WG_OCEAN, WG_BEACH, WG_MEADOW, WG_FOREST, WG_DESERT, WG_TUNDRA, WG_SNOW, WG_MOUNTAIN = range(8)
-# monuments: the plans of the add-on as places in the world. count is for a 2 km world (scaled by area); radius = the footprint reserved;
-# biomes = allowed biome ids; slope = the largest allowed slope (rise/run) over the footprint; height = allowed ground height (m); water = (min, max) distance to a river, lake or the sea in metres.
+# monuments: the plans of the add-on as places in the world. count is for a 2 km world (scaled by area); radius = the real footprint of the plan (measured from the built plan, so the ground is
+# levelled under all of it, not under a guess); biomes = allowed biome ids; slope = the largest allowed slope (rise/run) over the footprint; height = allowed ground height (m);
+# water = (min, max) distance to a river, lake or the sea in metres.
 WG_MONUMENTS = (
-    dict(kind="town", plan="TOWN", count=1, radius=70.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(3.0, 45.0), water=(20.0, 900.0)),
-    dict(kind="castle", plan="CASTLE", count=2, radius=45.0, biomes=(WG_MEADOW, WG_FOREST, WG_TUNDRA), slope=0.16, height=(25.0, 75.0), water=(0.0, 9999.0)),
-    dict(kind="fortress", plan="FORTRESS", count=2, radius=50.0, biomes=(WG_MEADOW, WG_FOREST, WG_DESERT, WG_TUNDRA), slope=0.14, height=(8.0, 70.0), water=(0.0, 9999.0)),
-    dict(kind="rock_city", plan="ROCK", count=1, radius=130.0, biomes=(WG_MOUNTAIN, WG_FOREST, WG_TUNDRA), slope=0.25, height=(45.0, 120.0), water=(0.0, 9999.0), min_slope=0.02),
-    dict(kind="mansion", plan="MANSION", count=1, radius=55.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(2.5, 30.0), water=(0.0, 300.0)),
-    dict(kind="hamlet", plan="HAMLET", count=4, radius=38.0, biomes=(WG_MEADOW, WG_FOREST, WG_TUNDRA), slope=0.12, height=(2.5, 50.0), water=(0.0, 9999.0)),
-    dict(kind="farm", plan="FARM", count=5, radius=32.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(2.5, 40.0), water=(0.0, 600.0)),
-    dict(kind="huts", plan="HUTS", count=4, radius=26.0, biomes=(WG_FOREST, WG_TUNDRA, WG_DESERT, WG_BEACH), slope=0.14, height=(1.5, 60.0), water=(0.0, 9999.0)),
-    dict(kind="tower", plan="TOWER", count=4, radius=14.0, biomes=(WG_MEADOW, WG_FOREST, WG_DESERT, WG_TUNDRA, WG_MOUNTAIN), slope=0.2, height=(10.0, 100.0), water=(0.0, 9999.0)),
+    dict(kind="town", plan="TOWN", count=1, radius=100.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(3.0, 45.0), water=(20.0, 900.0)),
+    dict(kind="castle", plan="CASTLE", count=2, radius=26.0, biomes=(WG_MEADOW, WG_FOREST, WG_TUNDRA), slope=0.16, height=(25.0, 75.0), water=(0.0, 9999.0)),
+    dict(kind="fortress", plan="FORTRESS", count=2, radius=38.0, biomes=(WG_MEADOW, WG_FOREST, WG_DESERT, WG_TUNDRA), slope=0.14, height=(8.0, 70.0), water=(0.0, 9999.0)),
+    dict(kind="rock_city", plan="ROCK", count=1, radius=100.0, biomes=(WG_MOUNTAIN, WG_FOREST, WG_TUNDRA), slope=0.25, height=(45.0, 120.0), water=(0.0, 9999.0), min_slope=0.02),
+    dict(kind="mansion", plan="MANSION", count=1, radius=78.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(2.5, 30.0), water=(0.0, 300.0)),
+    dict(kind="hamlet", plan="HAMLET", count=4, radius=16.0, biomes=(WG_MEADOW, WG_FOREST, WG_TUNDRA), slope=0.12, height=(2.5, 50.0), water=(0.0, 9999.0)),
+    dict(kind="farm", plan="FARM", count=5, radius=30.0, biomes=(WG_MEADOW, WG_FOREST), slope=0.10, height=(2.5, 40.0), water=(0.0, 600.0)),
+    dict(kind="huts", plan="HUTS", count=4, radius=10.0, biomes=(WG_FOREST, WG_TUNDRA, WG_DESERT, WG_BEACH), slope=0.14, height=(1.5, 60.0), water=(0.0, 9999.0)),
+    dict(kind="tower", plan="TOWER", count=4, radius=8.0, biomes=(WG_MEADOW, WG_FOREST, WG_DESERT, WG_TUNDRA, WG_MOUNTAIN), slope=0.2, height=(10.0, 100.0), water=(0.0, 9999.0)),
 )
 
 
@@ -17828,19 +17829,33 @@ def wg_biomes(h, slope, res, seed, water_dist):
 
 
 def _wg_flatten(h, res, x, y, radius, pad_h):
-    """Smoothly levels the ground round (x, y) metres to pad_h: fully inside 0.6 radius, blending out to 1.6 radius."""
+    """Levels the ground round (x, y) metres to pad_h: fully flat inside the footprint `radius`, blending back into the land over half a radius more (at least 12 m)."""
     import numpy as np
     n = h.shape[0]
     cx = (n - 1) / 2.0
     gx, gy = x / res + cx, y / res + cx
-    r_cells = radius * 1.7 / res
+    blend = max(radius * 0.5, 12.0)
+    r_cells = (radius + blend) / res
     y0, y1 = int(max(0, gy - r_cells)), int(min(n, gy + r_cells + 2))
     x0, x1 = int(max(0, gx - r_cells)), int(min(n, gx + r_cells + 2))
     yy, xx = np.mgrid[y0:y1, x0:x1].astype(float)
     d = np.hypot(xx - gx, yy - gy) * res
-    t = np.clip((d - radius * 0.6) / (radius), 0.0, 1.0)
+    t = np.clip((d - radius) / blend, 0.0, 1.0)
     w = 1.0 - t * t * (3 - 2 * t)
     h[y0:y1, x0:x1] = h[y0:y1, x0:x1] * (1 - w) + pad_h * w
+
+
+def _wg_disk_mask(n, res, circles):
+    """Boolean n x n mask of the cells inside any of the circles [(x, y, r)] (metres from the middle)."""
+    import numpy as np
+    cx = (n - 1) / 2.0
+    m = np.zeros((n, n), dtype=bool)
+    for (x, y, r) in circles:
+        gx, gy, rc = x / res + cx, y / res + cx, r / res + 1.0
+        y0, y1, x0, x1 = int(max(0, gy - rc)), int(min(n, gy + rc + 2)), int(max(0, gx - rc)), int(min(n, gx + rc + 2))
+        yy, xx = np.mgrid[y0:y1, x0:x1].astype(float)
+        m[y0:y1, x0:x1] |= np.hypot(xx - gx, yy - gy) * res <= r
+    return m
 
 
 def wg_place_monuments(h, slope, biome, hydro, water_dist, res, seed, monuments=WG_MONUMENTS):
@@ -17877,7 +17892,7 @@ def wg_place_monuments(h, slope, biome, hydro, water_dist, res, seed, monuments=
             r_c = int(spec["radius"] / res) + 1
             y0, y1, x0, x1 = max(0, gy - r_c), min(n, gy + r_c + 1), max(0, gx - r_c), min(n, gx + r_c + 1)
             win = max_slope_at[y0:y1, x0:x1]
-            if float(win.max()) > spec["slope"] * 1.8 or float(win.mean()) < spec.get("min_slope", 0.0) or bool(water[y0:y1, x0:x1].any()) or float(h[y0:y1, x0:x1].min()) <= 0.8:
+            if float(np.percentile(win, 90)) > spec["slope"] * 1.8 or float(win.max()) > 0.6 or float(win.mean()) < spec.get("min_slope", 0.0) or bool(water[y0:y1, x0:x1].any()) or float(h[y0:y1, x0:x1].min()) <= 0.8:
                 continue
             x_m, y_m = (gx - cx) * res, (gy - cx) * res
             if any(math.hypot(x_m - p["x"], y_m - p["y"]) < spec["radius"] + p["radius"] + 25.0 for p in placed):
@@ -17969,34 +17984,48 @@ def wg_roads(h, slope, hydro, res, monuments, seed, ring=True):
     return roads
 
 
-def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, area_km2=0.05):
-    """A whole island as data. size in metres (a square), res = metres per map cell. Returns dict(size, res, seed, height, slope, biome, river, lake, acc, water_dist,
-    monuments, roads). Deterministic for a seed. The ground under every monument is levelled (`pad` height stored on it)."""
+def _wg_maps(h_raw, res, seed, area_km2, dry=None):
+    """Everything derived from a raw height field: rivers by flow (cells in `dry` stay river- and lake-free), the river beds cut and the ground smoothed, slope, lakes, distance to water, biomes."""
     import numpy as np
-    if not 400.0 <= size <= 8000.0 or not 1.0 <= res <= 16.0:
-        raise PlanError("world size must be 400..8000 m and res 1..16 m")
-    h = wg_height(size, res, seed)
-    hydro = wg_hydrology(h, res, area_km2)
-    h = h - np.where(hydro["river"], np.minimum(5.0, 1.2 + 0.9 * np.log10(np.maximum(hydro["acc"], 1.0))), 0.0)      # rivers cut their bed
+    hydro = wg_hydrology(h_raw, res, area_km2)
+    if dry is not None:
+        hydro["river"] = hydro["river"] & ~dry
+        hydro["lake"] = hydro["lake"] & ~dry
+    h = h_raw - np.where(hydro["river"], np.minimum(5.0, 1.2 + 0.9 * np.log10(np.maximum(hydro["acc"], 1.0))), 0.0)      # rivers cut their bed
     h = _wg_blur(h, 1) * 0.5 + h * 0.5
     slope = wg_slope(h, res)
     lake_label, n_lakes = _fp_label(hydro["lake"], diag=False)
     lake_levels = [float(np.median(hydro["fill"][lake_label == k])) for k in range(1, n_lakes + 1)]
     water_dist = _wg_distance((h <= 0.0) | hydro["river"] | hydro["lake"], res)
     biome = wg_biomes(h, slope, res, seed, water_dist)
-    mons = wg_place_monuments(h, slope, biome, hydro, water_dist, res, seed) if monuments else []
-    for p in mons:
-        n = h.shape[0]
+    return dict(h=h, hydro=hydro, slope=slope, lake_label=lake_label, lake_levels=lake_levels, water_dist=water_dist, biome=biome)
+
+
+def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, area_km2=0.05):
+    """A whole island as data. size in metres (a square), res = metres per map cell. Returns dict(size, res, seed, height, slope, biome, river, lake, acc, water_dist,
+    monuments, roads). Deterministic for a seed. Monuments come first: their sites are chosen on a first pass of the maps, the ground is levelled under each real footprint (`pad`
+    height stored on it) in the raw height field, and only then are rivers, lakes, biomes and roads worked out -- so the water flows round the places instead of through them."""
+    import numpy as np
+    if not 400.0 <= size <= 8000.0 or not 1.0 <= res <= 16.0:
+        raise PlanError("world size must be 400..8000 m and res 1..16 m")
+    h_raw = wg_height(size, res, seed)
+    m1 = _wg_maps(h_raw, res, seed, area_km2)
+    mons = wg_place_monuments(m1["h"], m1["slope"], m1["biome"], m1["hydro"], m1["water_dist"], res, seed) if monuments else []
+    maps = m1
+    if mons:
+        n = h_raw.shape[0]
         cx = (n - 1) / 2.0
-        gi, gj = int(round(p["y"] / res + cx)), int(round(p["x"] / res + cx))
-        r_c = max(1, int(p["radius"] * 0.6 / res))
-        p["pad"] = float(np.median(h[max(0, gi - r_c):gi + r_c + 1, max(0, gj - r_c):gj + r_c + 1]))
-        _wg_flatten(h, res, p["x"], p["y"], p["radius"], p["pad"])
-        p["z"] = p["pad"]
-    slope = wg_slope(h, res)
-    road_list = wg_roads(h, slope, hydro, res, mons, seed) if roads else []
-    return dict(size=float(size), res=float(res), seed=int(seed), height=h, slope=slope, biome=biome, river=hydro["river"], lake=hydro["lake"], acc=hydro["acc"],
-                water_dist=water_dist, monuments=mons, roads=road_list, lake_label=lake_label, lake_levels=lake_levels)
+        for p in mons:
+            gi, gj = int(round(p["y"] / res + cx)), int(round(p["x"] / res + cx))
+            r_c = max(1, int(p["radius"] * 0.8 / res))
+            p["pad"] = float(np.median(m1["h"][max(0, gi - r_c):gi + r_c + 1, max(0, gj - r_c):gj + r_c + 1]))
+            _wg_flatten(h_raw, res, p["x"], p["y"], p["radius"], p["pad"])
+            p["z"] = p["pad"]
+        maps = _wg_maps(h_raw, res, seed, area_km2, dry=_wg_disk_mask(n, res, [(p["x"], p["y"], p["radius"] + 6.0) for p in mons]))
+    h, hydro = maps["h"], maps["hydro"]
+    road_list = wg_roads(h, maps["slope"], hydro, res, mons, seed) if roads else []
+    return dict(size=float(size), res=float(res), seed=int(seed), height=h, slope=maps["slope"], biome=maps["biome"], river=hydro["river"], lake=hydro["lake"], acc=hydro["acc"],
+                water_dist=maps["water_dist"], monuments=mons, roads=road_list, lake_label=maps["lake_label"], lake_levels=maps["lake_levels"])
 
 
 def _png_gray16(path, a):
