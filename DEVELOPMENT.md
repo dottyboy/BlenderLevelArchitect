@@ -2,9 +2,45 @@
 
 Internal dev-facing doc: what's built, what's known-broken, what's next. Not for end users
 (see `dist/README.md` for that). Source of truth for the addon's actual behavior is always
-`levelArchitect_v2.py` — this file can drift out of date; the code can't.
+the `game_level_architect/` package — this file can drift out of date; the code can't.
 
-Current version: **0.65.0** (see `bl_info` in the source file).
+Current version: **0.66.0** (see `bl_info` in `game_level_architect/__init__.py`).
+
+## Code layout
+
+`game_level_architect/` is the add-on package. Older entries below name `levelArchitect_v2.py`,
+the single file it was split from. A module imports only from modules listed above it:
+
+| Module | Contents |
+|---|---|
+| `common.py` | Shared constants and small helpers. |
+| `solver.py` | WFC level solver. |
+| `geonodes.py` | Geometry Nodes modifier for the blueprint. |
+| `materials.py` | Textures and basic materials. |
+| `styles.py` | Masonry, ink and style textures and materials. |
+| `masonry.py` | Mesh builders for stone towers and wall runs. |
+| `scene.py` | Object and collection helpers, torches and decoration. |
+| `meshes.py` | Walls, round rooms, windows, doors and stairs meshes. |
+| `blueprint.py` | Blueprint, separate, freeze and glTF export operators. |
+| `level_ops.py` | Walls, stairs, doors and props operators. |
+| `structures.py` | Tower and castle operators. |
+| `plan_format.py` | Plan file format: validation, layout, import, storage. |
+| `plan_buildings.py` | Plan building builders, houses, fences and roads. |
+| `water.py` | Water meshes and materials. |
+| `cities.py` | Terrace city, swan castle and mansion. |
+| `rock_city.py` | Rock city. |
+| `floor_plan.py` | Floor plan from a picture. |
+| `tilemap.py` | Tilemap levels. |
+| `world.py` | World generator: height, erosion, rivers, roads, chunks. |
+| `terrain.py` | Terrain for plans. |
+| `plan_build.py` | Building a plan or a generated world into the scene. |
+| `plan_ops.py` | Plan, tilemap, ink blockout and world chunk operators. |
+| `export.py` | Game and castle package export. |
+| `ui.py` | UI helpers, property groups and panels. |
+| `__init__.py` | `bl_info`, `register()` / `unregister()`; re-exports every name. |
+
+The ink-style flags (`_ACTIVE_SKIN`, `_INK_PAPER`, `_INK_IMAGES`) live in `styles.py`; other
+modules set them as `_styles._X`, never through a `from` import.
 
 §2 (Development tree) was condensed 2026-08-21 — dropped the blow-by-blow investigation
 narrative and per-run stress-test numbers from older, fully-resolved entries, kept every

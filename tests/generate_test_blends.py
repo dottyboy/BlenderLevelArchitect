@@ -26,7 +26,7 @@ import bpy
 from mathutils import Vector
 
 ADDON_PATH = os.path.normpath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "levelArchitect_v2.py")
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game_level_architect", "__init__.py")
 )
 OUTPUT_DIR = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "test_blends")
@@ -397,8 +397,9 @@ def main():
     filename, description, overrides = SCENARIOS[scenario_index]
 
     print(f"Loading addon from: {ADDON_PATH}")
-    spec = importlib.util.spec_from_file_location("levelArchitect_v2", ADDON_PATH)
+    spec = importlib.util.spec_from_file_location("game_level_architect", ADDON_PATH)
     addon = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = addon
     spec.loader.exec_module(addon)
     addon.register()
 

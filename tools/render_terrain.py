@@ -1,10 +1,11 @@
 """Render one terrain biome: blender --factory-startup -b -P tools/render_terrain.py -- <biome> <out.png> [aerial]"""
-import importlib.util, math, os, sys
+import math, os, sys
 import bpy
 from mathutils import Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("gla", os.path.join(ROOT, "levelArchitect_v2.py"))
-gla = importlib.util.module_from_spec(spec); spec.loader.exec_module(gla); gla.register()
+sys.path.insert(0, ROOT)
+import game_level_architect as gla
+gla.register()
 args = sys.argv[sys.argv.index("--") + 1:]
 biome, out = args[0], args[1]
 sc = bpy.context.scene

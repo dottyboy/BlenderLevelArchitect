@@ -20,11 +20,8 @@
 #   import sys, importlib.util
 #   sys.path.insert(0, "tests")
 #   import stub_bpy
-#   spec = importlib.util.spec_from_file_location(
-#       "levelArchitect_v2", "levelArchitect_v2.py"
-#   )
-#   addon = importlib.util.module_from_spec(spec)
-#   spec.loader.exec_module(addon)
+#   sys.path.insert(0, ".")
+#   import game_level_architect as addon
 #   solver = addon.WFC_Level_Solver(width=20, length=20, height=2, ...)
 #   solver.solve()
 

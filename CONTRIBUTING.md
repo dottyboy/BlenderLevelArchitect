@@ -42,7 +42,7 @@ new toggle worth showing off.
 ### Conventions
 
 - Every non-obvious design decision gets a docstring or comment explaining **why**, not what —
-  see almost any function in `levelArchitect_v2.py` for the expected depth. If you had to think
+  see almost any function in `game_level_architect/` for the expected depth. If you had to think
   hard about an edge case, a future reader (including future-you) will too.
 - Match the existing code's caution around live Blender API behavior that can't be verified
   offline (see DEVELOPMENT.md §1's Geometry Nodes note, and `_set_prop`'s best-effort setattr

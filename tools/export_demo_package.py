@@ -3,12 +3,13 @@
     blender --factory-startup -b -P tools/export_demo_package.py            # the colour demo (docs/examples/tilemap_demo.png) -> level/demo.glb + .json
     blender --factory-startup -b -P tools/export_demo_package.py -- ink     # the ink dungeon (docs/examples/ink_map.png) -> level/ink.glb + .json
 """
-import importlib.util, os, sys
+import os, sys
 import bpy
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("gla", os.path.join(ROOT, "levelArchitect_v2.py"))
-gla = importlib.util.module_from_spec(spec); spec.loader.exec_module(gla); gla.register()
+sys.path.insert(0, ROOT)
+import game_level_architect as gla
+gla.register()
 sc = bpy.context.scene
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)

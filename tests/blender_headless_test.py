@@ -24,7 +24,7 @@ import tempfile
 import bpy
 
 ADDON_PATH = os.path.normpath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "levelArchitect_v2.py")
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game_level_architect", "__init__.py")
 )
 
 failures = []
@@ -87,8 +87,9 @@ def aabb_overlap(a, b, eps=0.02):
 
 
 print(f"Loading addon from: {ADDON_PATH}")
-spec = importlib.util.spec_from_file_location("levelArchitect_v2", ADDON_PATH)
+spec = importlib.util.spec_from_file_location("game_level_architect", ADDON_PATH)
 addon = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = addon
 spec.loader.exec_module(addon)
 addon.register()
 
@@ -5319,7 +5320,7 @@ fplan = addon.plan_import_file(png_path, "frompng", 0.5)
 fkinds = sorted(c["kind"] for c in fplan["children"])
 check("Raster: a PNG file imports the same way (colours survive the file, only the desert region)", fplan["type"] == "terrain" and "yard" in fkinds and "chapel" in fkinds
       and [r["biome"] for r in fplan["params"]["regions"]] == ["desert"], str(fkinds) + str(fplan["params"].get("regions", ""))[:80])
-ex_plan = addon.plan_import_file(os.path.join(os.path.dirname(addon.__file__), "docs", "examples", "village_plan.png"), "ex", 0.15)
+ex_plan = addon.plan_import_file(os.path.join(os.path.dirname(addon.__file__), "..", "docs", "examples", "village_plan.png"), "ex", 0.15)
 check("Raster: the example picture gives a desert terrain with a farm yard, houses, a chapel, a tower and trees",
       ex_plan["type"] == "terrain" and {"yard", "chapel", "tower", "tree", "house"} <= {c["kind"] for c in ex_plan["children"]} | {k["kind"] for c in ex_plan["children"] for k in c.get("children", [])},
       str(sorted({c["kind"] for c in ex_plan["children"]})))

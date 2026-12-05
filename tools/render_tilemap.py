@@ -1,10 +1,11 @@
 """Render a tile map as a 3D level: blender --factory-startup -b -P tools/render_tilemap.py -- <map.png> <out.png> [tile] [tile_m]"""
-import importlib.util, math, os, sys
+import math, os, sys
 import bpy
 from mathutils import Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("gla", os.path.join(ROOT, "levelArchitect_v2.py"))
-gla = importlib.util.module_from_spec(spec); spec.loader.exec_module(gla); gla.register()
+sys.path.insert(0, ROOT)
+import game_level_architect as gla
+gla.register()
 args = sys.argv[sys.argv.index("--") + 1:]
 img, out = args[0], args[1]
 tile = int(args[2]) if len(args) > 2 else 16

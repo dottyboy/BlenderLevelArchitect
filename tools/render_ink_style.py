@@ -1,10 +1,11 @@
 """Render a village on a terrain in the ink-on-paper style: blender --factory-startup -b -P tools/render_ink_style.py -- out.png [style]"""
-import importlib.util, math, os, sys
+import math, os, sys
 import bpy
 from mathutils import Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("gla", os.path.join(ROOT, "levelArchitect_v2.py"))
-gla = importlib.util.module_from_spec(spec); spec.loader.exec_module(gla); gla.register()
+sys.path.insert(0, ROOT)
+import game_level_architect as gla
+gla.register()
 args = sys.argv[sys.argv.index("--") + 1:]
 out, style = args[0], (args[1] if len(args) > 1 else "ink")
 sc = bpy.context.scene

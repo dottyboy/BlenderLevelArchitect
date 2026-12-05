@@ -2,10 +2,10 @@
 Writes world.json (monuments, roads, biomes), height16.png, biome.png and overview.png.
 --erosion=0..1 wears the land with rain and scree, --strata=0..10 steps it into rock layers, --meander=0..1 bends the rivers.
 With --build the world is also built in Blender (chunks, water, roads, every monument as its plan) and exported as one glb per chunk beside the manifest; --ink dresses it in the ink look."""
-import importlib.util, os, sys, time
+import os, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("gla", os.path.join(ROOT, "levelArchitect_v2.py"))
-gla = importlib.util.module_from_spec(spec); spec.loader.exec_module(gla)
+sys.path.insert(0, ROOT)
+import game_level_architect as gla
 args = sys.argv[sys.argv.index("--") + 1:]
 build, ink = "--build" in args, "--ink" in args
 opts = {k: float(v) for k, v in (a[2:].split("=") for a in args if a.startswith(("--erosion=", "--strata=", "--meander=")))}

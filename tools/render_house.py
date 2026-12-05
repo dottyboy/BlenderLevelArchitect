@@ -2,13 +2,14 @@
 
     blender --factory-startup -b -P tools/render_house.py
 """
-import importlib.util, json, math, os, sys
+import json, math, os, sys
 import bpy
 from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("gla", os.path.join(ROOT, "levelArchitect_v2.py"))
-gla = importlib.util.module_from_spec(spec); spec.loader.exec_module(gla); gla.register()
+sys.path.insert(0, ROOT)
+import game_level_architect as gla
+gla.register()
 PIC = os.path.join(ROOT, "docs", "examples", "house_floorplan.png")
 
 

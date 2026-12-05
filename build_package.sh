@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Builds the installable Blender add-on package for Game Level Architect.
 #
-# Copies the working source file + Textures/ + LICENSE into a proper
-# add-on package folder (game_level_architect/__init__.py, matching what
-# Blender's "Install from Disk" expects), then zips it. Run from anywhere;
+# Copies the game_level_architect/ package (modules + Textures/) and LICENSE
+# into dist/, matching what Blender's "Install from Disk" expects, then zips it. Run from anywhere;
 # paths are resolved relative to this script's own location.
 #
 # Usage: ./build_package.sh
@@ -11,8 +10,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC_PY="$SCRIPT_DIR/levelArchitect_v2.py"
-SRC_TEXTURES="$SCRIPT_DIR/Textures"
+SRC_PKG="$SCRIPT_DIR/game_level_architect"
+SRC_TEXTURES="$SRC_PKG/Textures"
 SRC_LICENSE="$SCRIPT_DIR/LICENSE"
 SRC_CHANGELOG="$SCRIPT_DIR/CHANGELOG.md"
 SRC_README="$SCRIPT_DIR/README.md"
@@ -23,21 +22,21 @@ PKG_NAME="game_level_architect"
 PKG_DIR="$DIST_DIR/$PKG_NAME"
 ZIP_PATH="$DIST_DIR/$PKG_NAME.zip"
 
-for required in "$SRC_PY" "$SRC_TEXTURES" "$SRC_LICENSE" "$SRC_CHANGELOG" "$SRC_README" "$SRC_SCREENSHOT"; do
+for required in "$SRC_PKG/__init__.py" "$SRC_TEXTURES" "$SRC_LICENSE" "$SRC_CHANGELOG" "$SRC_README" "$SRC_SCREENSHOT"; do
     if [ ! -e "$required" ]; then
         echo "ERROR: missing $required" >&2
         exit 1
     fi
 done
 
-echo "Building package from: $SRC_PY"
+echo "Building package from: $SRC_PKG"
 
 # Clean rebuild -- avoids stale files (e.g. a texture removed from Textures/
 # since the last build) lingering in the package.
 rm -rf "$PKG_DIR" "$ZIP_PATH"
 mkdir -p "$PKG_DIR/Textures"
 
-cp "$SRC_PY" "$PKG_DIR/__init__.py"
+cp "$SRC_PKG"/*.py "$PKG_DIR/"
 cp "$SRC_LICENSE" "$PKG_DIR/LICENSE"
 cp "$SRC_TEXTURES"/*.png "$PKG_DIR/Textures/"
 
@@ -74,7 +73,7 @@ cp "$SRC_SCREENSHOT" "$DIST_DIR/screenshot.png"
 
 # Sanity checks -- catch a broken source file before it ever reaches a
 # tester instead of shipping something that fails to install.
-python3 -m py_compile "$PKG_DIR/__init__.py"
+python3 -m py_compile "$PKG_DIR"/*.py
 python3 - "$PKG_DIR/__init__.py" <<'PYEOF'
 import ast
 import sys

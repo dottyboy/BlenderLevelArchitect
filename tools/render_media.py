@@ -8,7 +8,6 @@ Jobs: castle_still, castle_turntable, ruin_slider, tint_cycle, tower_trio, tower
 quality: draft (default, 16 samples) or final (64 samples).
 The frames land as PNGs; tools/make_gif.sh turns a frame folder into a GIF with ffmpeg.
 """
-import importlib.util
 import math
 import os
 import sys
@@ -18,9 +17,8 @@ import bpy
 from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("la", os.path.join(ROOT, "levelArchitect_v2.py"))
-la = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(la)
+sys.path.insert(0, ROOT)
+import game_level_architect as la
 la.register()
 sc = bpy.context.scene
 args = sys.argv[sys.argv.index("--") + 1:]
