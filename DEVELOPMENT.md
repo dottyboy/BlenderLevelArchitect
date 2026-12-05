@@ -35,6 +35,7 @@ the single file it was split from. A module imports only from modules listed abo
 | `terrain.py` | Terrain for plans. |
 | `plan_build.py` | Building a plan or a generated world into the scene. |
 | `plan_ops.py` | Plan, tilemap, ink blockout and world chunk operators. |
+| `gameplay.py` | Spawns, loot, triggers, locks and keys for the game package. |
 | `export.py` | Game and castle package export. |
 | `ui.py` | UI helpers, property groups and panels. |
 | `game_ready.py` | Game-ready export: LODs and collision meshes. |

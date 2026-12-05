@@ -21,6 +21,7 @@ from .scene import _objects_matching_prefix, _prop_local_bounds, _read_blueprint
 from .blueprint import _gltf_export_targets, _run_gltf_export
 from .structures import _keep_hall_layout
 from .plan_ops import GAME_PACKAGE_FORMAT, _merge_cells_to_rects
+from .gameplay import build_gameplay
 
 
 def _to_engine(x, y, z):
@@ -138,11 +139,26 @@ def _build_game_package(scene, blueprint_obj, glb_name="", floor=None):
             if floor is not None and abs(z - floor * fine_h) > fine_h * 0.5 + 0.01:
                 continue
             props.append({"kind": kind, "pos": _to_engine(x, y, z - (floor or 0) * fine_h), "yaw": rot})
+    rooms_z = {i: r["z"] for i, r in enumerate(room_meta)}
+    gameplay = None
+    if scene.gla_gameplay:
+        def spot(c):
+            return _to_engine(c[0] * ts, c[1] * ts, c[2] * fine_h + extra.get("z_offset", {}).get(c, 0.0) - (floor or 0) * fine_h)
+        ends = [next((c for c in sorted(walkable) if tile_ids.get(c) == tile), None) for tile in (TILE_ENTRANCE, TILE_EXIT)]
+        gameplay = build_gameplay(walkable, room_meta, links_all, ends[0], ends[1], scene.wfc_seed, spot,
+                                  scene.gla_enemy_density, scene.gla_loot_chance, scene.gla_locked_rooms)
+        if gameplay is not None and floor is not None:       # the level is solved as a whole, each file lists its own floor
+            for key in ("enemy_spawns", "loot", "keys", "triggers"):
+                gameplay[key] = [item for item in gameplay[key] if item["floor"] == floor]
+            gameplay["locks"] = [l for l in gameplay["locks"] if rooms_z.get(l["room"]) == floor]
+            if gameplay["player_spawn"]["floor"] != floor:
+                gameplay["player_spawn"] = None
     return {
         "format": GAME_PACKAGE_FORMAT,
         "generator": "Game Level Architect " + ".".join(str(v) for v in bl_info["version"]),
         "seed": scene.wfc_seed,
         "glb": glb_name,
+        "gameplay": gameplay,
         "tile_size": ts,
         "level_height": fine_h,
         "wall_height": scene.wfc_wall_height,

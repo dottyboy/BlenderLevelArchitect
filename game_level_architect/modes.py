@@ -207,6 +207,15 @@ def _draw_world(layout, scene):
     row.operator("object.gla_world_export", text="Export World (glb + maps)", icon='EXPORT')
 
 
+def _draw_gameplay(layout, scene):
+    layout.prop(scene, "gla_gameplay")
+    col = layout.column(align=True)
+    col.enabled = scene.gla_gameplay
+    col.prop(scene, "gla_enemy_density", text="Enemies")
+    col.prop(scene, "gla_loot_chance", text="Loot")
+    col.prop(scene, "gla_locked_rooms", text="Locked rooms")
+
+
 def _draw_actions(layout, scene):
     """The main actions of the current mode, in the order they are used."""
     mode = scene.gla_mode
@@ -243,6 +252,7 @@ def _draw_actions(layout, scene):
         level.operator("object.export_level_gltf", text="Level (glTF/GLB)", icon='EXPORT')
         level.operator("object.export_level_collision_gltf", text="Level Collision Mesh", icon='PHYSICS')
         level.operator("object.export_game_package", text="Level Game Package", icon='PACKAGE')
+        _draw_gameplay(level, scene)
         castle = col.column(align=True)
         castle.enabled = bpy.data.objects.get(CASTLE_OBJECT_NAME) is not None
         castle.operator("object.export_castle_package", text="Castle Package", icon='PACKAGE')
@@ -309,6 +319,10 @@ _SCENE_PROPS = {
     "gla_world_meander": lambda: FloatProperty(name="River meander", default=0.0, min=0.0, max=1.0, subtype='FACTOR', description="Bend the rivers"),
     "gla_world_monuments": lambda: BoolProperty(name="Monuments", default=True, description="Place and build castles, villages and other plans"),
     "gla_world_ink": lambda: BoolProperty(name="Ink look", default=False),
+    "gla_gameplay": lambda: BoolProperty(name="Gameplay data", default=True, description="Write spawns, loot, triggers and locked rooms into the game package"),
+    "gla_enemy_density": lambda: FloatProperty(name="Enemies", default=0.05, min=0.0, max=0.5, description="Enemy spawn points per room cell"),
+    "gla_loot_chance": lambda: FloatProperty(name="Loot", default=0.5, min=0.0, max=1.0, subtype='FACTOR', description="Chance of loot in a room"),
+    "gla_locked_rooms": lambda: IntProperty(name="Locked rooms", default=1, min=0, max=8, description="Rooms locked behind keys placed where they can be reached"),
 }
 
 

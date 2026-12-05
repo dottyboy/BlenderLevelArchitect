@@ -39,6 +39,23 @@ In **Export** mode, **Game-Ready (LOD + collision)** writes everything visible (
 
 Collision meshes keep the shape of what you see, so brick walls give heavy collision. The scene itself is not changed.
 
+## Gameplay data
+
+**Export Game Package** also writes a `gameplay` block into the `.json` (switch and settings under **Export** mode). The same
+seed and settings give the same data. Positions use the package's engine coordinates.
+
+| Entry | Contents |
+|---|---|
+| `player_spawn` | The entrance |
+| `enemy_spawns` | Points in rooms, none close to the entrance; **Enemies** is points per room cell |
+| `loot` | At most one per room (**Loot** is the chance); `tier` is `rare` in locked rooms, which always have it |
+| `locks` | Rooms to shut: each lists its `doors` (`pos`, `dir`); `required_for_exit` marks the ones on the way |
+| `keys` | One per lock (`opens` = lock id), placed so it can be reached |
+| `triggers` | `enter_room` with the room's cells, and `level_exit` |
+
+The package only describes these: your game places the doors, keys, loot and enemies. **Locked rooms** is an upper limit; a
+level with no suitable room gets fewer. In per-floor packages each file lists what is on its floor.
+
 ## Building a level
 
 The steps build on each other's output, in order. Steps 2–5 can each be re-run on their own after tweaking their

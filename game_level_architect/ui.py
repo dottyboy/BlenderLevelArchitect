@@ -730,6 +730,13 @@ class VIEW3D_PT_GameLevelArchitect(bpy.types.Panel):
         export_row.operator("object.export_level_gltf", text="Export Level (glTF/GLB)", icon='EXPORT')
         export_row.enabled = bpy.data.objects.get(BLUEPRINT_OBJECT_NAME) is not None
 
+        gameplay = layout.column(align=True)
+        gameplay.prop(scene, "gla_gameplay", text="Gameplay data in the package")
+        if scene.gla_gameplay:
+            gameplay.prop(scene, "gla_enemy_density", text="Enemies")
+            gameplay.prop(scene, "gla_loot_chance", text="Loot")
+            gameplay.prop(scene, "gla_locked_rooms", text="Locked rooms")
+
         package_row = layout.row(align=True)
         package_row.scale_y = 1.2
         _color_swatch(package_row, 'COLLECTION_COLOR_05')

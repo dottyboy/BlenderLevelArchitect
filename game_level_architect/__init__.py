@@ -72,6 +72,7 @@ _MODULES = (
     "terrain",
     "plan_build",
     "plan_ops",
+    "gameplay",
     "export",
     "ui",
     "game_ready",
