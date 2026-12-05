@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.66.0 — better round rooms, eroded worlds, meandering rivers
 
 - **Meandering rivers**: `generate_world(..., meander=0..1)` (`--meander=0.8`) bends the world's rivers, more on flat ground, with tributaries staying joined; off by default.
 - **Round rooms rebuilt around their doorways**: round rooms now have odd sides, corridors are routed round them and enter only at the middle of a side (so every doorway is centred and square to the ring), the square floor tiles under them are no longer drawn (a smooth slab is the floor) and nothing is placed flush against them. A given seed with round rooms gives a different layout than before, and a crowded small grid holds slightly fewer of them. Cave chambers are unchanged.

@@ -34,7 +34,7 @@ from bpy_extras.io_utils import ExportHelper, ImportHelper
 bl_info = {
     "name": "Game Level Architect",
     "author": "Ivica Sršan",
-    "version": (0, 65, 0),
+    "version": (0, 66, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > Level Architect Tab",
     "description": "Procedural game level generator using Python WFC and automatic Geometry Nodes meshing.",
@@ -4157,7 +4157,7 @@ def _build_round_room_floor_mesh(solver, tile_size, fine_level_height, room_shap
 
         if room_id in solver.ported_rooms:
             # the only floor of the room: a smooth slab out to the rim, plus a strip under each doorway out to the rectangle's edge
-            z0 = world_z - epsilon
+            z0 = world_z + 0.002                     # above the doorway sills of the ring, which lie at floor height
             outline = [[(cx + rx * math.cos(TOWER_TAU * s / 64), cy + ry * math.sin(TOWER_TAU * s / 64)) for s in range(64)]]
             half = tile_size / 2.0
             for dx, dy in HORIZONTAL_NEIGHBORS:
@@ -4170,7 +4170,7 @@ def _build_round_room_floor_mesh(solver, tile_size, fine_level_height, room_shap
                 outline.append([(cx + u * dx - v * dy, cy + u * dy + v * dx) for u, v in quad])
             for k, ring in enumerate(outline):
                 i, m = len(verts), len(ring)
-                top = z0 - 0.002 * k                     # strips a hair under the disc: no coincident faces
+                top = z0 - 0.0005 * k                    # strips a hair under the disc: no coincident faces
                 verts.extend((px, py, top) for px, py in ring)
                 verts.extend((px, py, top - max(thickness, 0.05)) for px, py in ring)
                 new = [tuple(range(i, i + m))] + [(i + s, i + m + s, i + m + (s + 1) % m, i + (s + 1) % m) for s in range(m)]

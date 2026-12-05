@@ -14,7 +14,7 @@
 [![License: GPL v3](https://img.shields.io/github/license/dottyboy/BlenderLevelArchitect)](LICENSE)
 [![Blender 4.2+](https://img.shields.io/badge/blender-4.2%20LTS%20%E2%86%92%205.2-orange)](https://www.blender.org/)
 [![Latest release](https://img.shields.io/github/v/release/dottyboy/BlenderLevelArchitect)](https://github.com/dottyboy/BlenderLevelArchitect/releases/latest)
-[![Automated checks](https://img.shields.io/badge/automated%20checks-1400%2B-brightgreen)](tests/blender_headless_test.py)
+[![Automated checks](https://img.shields.io/badge/automated%20checks-1500%2B-brightgreen)](tests/blender_headless_test.py)
 
 **Generate whole game worlds in Blender — dungeons, castles, villages, hill cities, cities carved into mountains and houses traced from a floor-plan picture.**
 Everything is procedural, seeded and reproducible, comes with real doors, windows, stairs and furniture, and is **checked to be walkable** before you export it as an engine-ready glTF or game package.
@@ -76,14 +76,14 @@ The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 | **Buildings from plans** | **Mansion** from a room plan, **Villa** generator (random plans), **Swan castle**, and a **house traced from a picture** of its floor plan (several pictures for several floors). |
 | **Import** | SVG, DXF or a painted PNG for a whole village; a greyscale **heightmap** for the ground; a floor-plan picture for a house; a **tile-map picture** (a level drawn from square tiles) for a 3D level that keeps its pixel look. |
 | **Engine export** | glTF/GLB, collision mesh, and **game packages**: glb + JSON of walkable areas, rooms, stairs, lights and props — per floor if you like. |
-| **Tested** | 1400+ automated checks (ray-cast passability, grid walk checks, normals, vertex budgets, round-trips) on Blender 4.2 LTS and 5.2. |
+| **Tested** | 1500+ automated checks (ray-cast passability, grid walk checks, normals, vertex budgets, round-trips) on Blender 4.2 LTS and 5.2. |
 
 ## Gallery
 
 <table>
 <tr>
 <td width="50%"><img src="docs/img/generated_level.png" alt="A generated level: rooms with their own brick colours, windows, doors, torches and furniture"><br><sub>A generated level — every room its own brick tint, windows, doors, torches, themed furniture</sub></td>
-<td width="50%"><img src="docs/img/round_rooms.png" alt="Round rooms with masonry rings and furniture"><br><sub>Round rooms with masonry rings and arched openings</sub></td>
+<td width="50%"><img src="docs/img/round_rooms.png" alt="Round rooms with masonry rings and furniture"><br><sub>Round rooms with masonry rings, doorways centred on every side a corridor arrives from</sub></td>
 </tr>
 <tr>
 <td><img src="docs/img/castle_intact.png" alt="The castle with mixed brick colours"><br><sub>The Castle, <i>Mixed</i> brick colours</sub></td>
@@ -146,6 +146,9 @@ meadow, forest, desert, tundra, mountains, island — bring their own palette, r
 <p align="center"><img src="docs/img/worldgen_overview.png" alt="A generated 2 km island seen from above: biomes from tundra in the north to desert in the south, rivers running to the sea, a crater lake, roads (brown) joining the monuments (dark squares)" width="720"></p>
 
 `generate_world(size, res, seed)` makes a whole island as **maps and data** in a couple of seconds: height, **rivers by flow** (from the high ground down to the sea), lakes, biomes by latitude and altitude, **monuments** — the add-on's towns, castles, fortresses, farms, hamlets, huts, towers and rock cities placed by rules (biome, slope, height, distance to water, spacing) on levelled ground — and **roads** between them (a spanning tree plus a ring road, cheapest over gentle ground, bridges over rivers).
+Optionally the land is **eroded by rain and scree** (`erosion=0..1`), stepped into **rock layers** (`strata=0..10`) and the **rivers meander** (`meander=0..1`); the pictures here use `erosion=0.5, meander=0.8`. All three are off by default (`tools/generate_world.py ... --erosion=0.5 --meander=0.8`).
+The erosion and rock layers are adapted from [heightmap-level-generator](https://github.com/m-w-marker/heightmap-level-generator) by Michael Marker (MIT).
+
 `world_build` then builds it in Blender chunk by chunk (seamless ground, lakes, rivers, roads, every monument as its plan on levelled ground; about 30 s for 2 km) and `world_export_chunks` writes one .glb per chunk plus the manifest:
 
 <p align="center"><img src="docs/img/worldgen_aerial.png" alt="The generated island built in Blender: biomes, lakes, roads and monuments" width="900"></p>

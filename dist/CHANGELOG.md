@@ -1,11 +1,196 @@
 # Changelog
 
+## 0.66.0 — better round rooms, eroded worlds, meandering rivers
+
+- **Meandering rivers**: `generate_world(..., meander=0..1)` (`--meander=0.8`) bends the world's rivers, more on flat ground, with tributaries staying joined; off by default.
+- **Round rooms rebuilt around their doorways**: round rooms now have odd sides, corridors are routed round them and enter only at the middle of a side (so every doorway is centred and square to the ring), the square floor tiles under them are no longer drawn (a smooth slab is the floor) and nothing is placed flush against them. A given seed with round rooms gives a different layout than before, and a crowded small grid holds slightly fewer of them. Cave chambers are unchanged.
+- **Connecting paths walk round things**: a path between two anchors leaves each one the way it faces and goes round buildings and yards in between (it used to cut straight through a farm whose gate faced away); the Terrain example's farm now faces its village.
+- **Erosion and rock layers in the world generator**: `generate_world(..., erosion=0..1, strata=0..10)` (`tools/generate_world.py --erosion=0.6 --strata=3`). Rain cuts gullies and lays debris down (virtual-pipe hydraulic plus thermal erosion), strata step the land into ledges; both are off by default, so existing seeds give the same worlds. Adapted from [heightmap-level-generator](https://github.com/m-w-marker/heightmap-level-generator) (c) 2026 Michael Marker, MIT.
+- **Lighter world chunks**: the export swaps every image larger than 512 px for a scaled copy while it writes the glTF (the style packs' 1024 x 887 albedo and normal maps made a rock-city chunk 42 MB; now 14 MB), and the originals are put back afterwards.
+- **Closed corners on houses**: the south and north wall runs cover the corner squares and their ends were left open, so the inside of the wall showed from the side; they are capped now (houses and the tower-style `_sw_wall`).
+- **Monuments first, with real footprints**: `generate_world` now picks the monument sites on a first pass of the maps, levels the ground under each *real* footprint (radii measured from the built plans: town 100 m, mansion 78 m, castle 26 m ... tower 8 m, flat all the way out to the radius, blending away over half a radius) in the raw height field, and only then works out rivers, lakes, biomes and roads. Water flows round the places instead of through them, nothing stands half on a slope, and large places are no longer rejected by one steep cell (the 90th percentile of the slope decides).
+- **Papers in the ink world**: every kind of place gets its own paper when the world is built in the ink look (castles, fortresses, towers and towns grey; hamlets, huts, farms and mansions old; the rock city cream).
+- **World fixes found in the game**: rock materials are exported with a plain colour (a procedural rock shader exported white, so the Rock city looked like a snow mountain); the Rock city is placed by its real footprint (radius 130, gentle slope) so its ground slab no longer hangs over a falling slope; scattered rocks on slopes are sunk in by their radius times the slope.
+- **World export for engines**: `world_write` also writes `height.f32` (raw float32 metres, row 0 = the southern edge, `height_f32` in the manifest) so an engine reads the height field without decoding a PNG; the built world's ground uses a Color Attribute material (`LA_WorldGround`) so glTF carries the baked biome colours as COLOR_0 (an engine must switch vertex colours on: Godot's importer does not), and an ink world uses the image-textured ink materials so the glb carries the look. A Godot viewer for the exported world lives in the *World Runtime* project (streamed chunks, three camera rigs).
+- **World generator, stage B: the world in Blender** — `world_build(context, world, chunk_cells=64, monuments=True, skin="")` builds a generated world chunk by chunk (64 x 64 cells, about 256 m at 4 m cells; neighbouring chunks share their edge vertices, so the ground is seamless): ground with vertex colours from the biome map (rock on steep slopes) and planar UVs, the sea and each lake as depth-shaded water (`lake_label` / `lake_levels` come from the generator), river water, roads as ribbons on the ground, and every monument built as its plan on its levelled ground, styled by biome (desert Egyptian, tundra and mountains Alpine, otherwise medieval; `skin="ink"` dresses the whole world in the ink look). A 2 km island with 17 monuments builds in about 30 seconds. `world_export_chunks` writes one glb per chunk (ground, water, roads and the monuments inside) and `world.json` extended with `chunks` (id, file, centre, size, monuments); `tools/generate_world.py ... --build [--ink]` does it from the command line, `tools/render_worldgen.py` renders it.
+- **World generator (M0 of the game project)** — `generate_world(size, res, seed)`, numpy only, deterministic, no Blender calls: an island **made as maps first** (height with a ragged coast and a dome so valleys drain, ridged mountains inland; sea level 0), **rivers by flow** (priority-flood fill, D8 flow direction, accumulation from the high cells down; cells draining more than `area_km2` are rivers that cut their bed; the depressions the fill raised are lakes), **biomes** (ocean, beach, meadow, forest, desert, tundra, snow, mountain: cold toward the north and with altitude, dry in the south, rock on steep ground), **monuments placed by rules** (`WG_MONUMENTS`: the add-on's plans — town, castle, fortress, rock city, mansion, hamlet, farm, huts, tower — each with allowed biomes, ground height, distance to water, a slope limit over its footprint and a minimum distance to the others; the ground under each is levelled to a pad) and **roads** (a minimum spanning tree plus a ring round the world, each edge an A* path whose cost grows with slope, with the sea and lakes impassable, rivers crossed by a bridge and existing roads cheap). `world_manifest` / `world_write` write `world.json` (`gla-worldgen/1`: monuments, roads, biomes), a 16-bit `height16.png`, `biome.png` and an `overview.png`; `tools/generate_world.py` does it from the command line (a 2 km island in about 2 seconds).
+
+## 0.65.0 — big worlds, guessed doors, a Godot level menu
+
+- **Big worlds** (`plan_world`, Plans panel *Add a plan > World (3 x 3 chunks)*, **Export World Chunks (glb + manifest)**): a world bigger than one terrain sheet is a grid of up to 16 x 16 terrain **chunks** under one plan (`c<column>_<row>`, each with `offset`, the shared `world_seed`, only its outer sides keeping a skirt). The terrain's Geometry Nodes tree reads its noise at the world position (new `Offset X / Y` inputs), so **heights meet exactly along the seams** (tested: the seam vertices are equal to 1e-5); the region noise masks use the offset too. New terrain params `offset`, `world_seed`, `skirt_sides`. The export writes one glb per chunk plus a `gla-world/1` manifest (chunk ids, files, centres, size) so an engine can stream the pieces. Limits: heightmaps and explicit rivers are per chunk (rivers default to none), trees are not shared across a seam.
+- **House from a picture: guessed doors**: a door-width gap (0.7-1.4 m) between two rooms whose swing arc is not found (the arc touches other lines) now gets a door hung in it, hinged at its start end, instead of staying an open doorway; the trace reports `door_guesses`. Wider openings stay open archways, exterior gaps stay windows.
+- **Godot demo level menu**: the start screen lists every `level/*.json` + `.glb` package (Esc returns to it), `--level name` still goes straight in; `--menu --pick name` picks an entry for screenshots and tests.
+
 Game Level Architect — early testing release. Generation is fully seeded, so any level can be
 reproduced exactly from its settings (see **Debug: Last Generation Params** in the panel).
 
+## 0.64.0 — terrain look, tile-map levels, the ink style
+
+- **Godot demo plays the ink dungeon too** (`--level ink`): floors are tracked (the platform of a two-height level can only be entered over its stairs, the height rises smoothly on them), the headless `--selftest` also walks the stairs and checks the cliff; `tools/export_demo_package.py -- ink` writes the package.
+- **Ink pictures (export-ready)**: with `ink_textures` on the plan (Plans panel checkbox *Image textures (export-ready)*, also an option of the blockout) the ink materials use **tileable pictures** (stipple, wave lines, cracks, grain, fine lines; `LA_InkTex_<kind>_<paper>`) sampled by UV instead of shaders, so a glTF export carries them; the terrain sheet now has planar UVs (one repeat per 8 m) and small meshes zoom into the picture. The masonry (walls, trim, roofs, wood) was already pictures.
+- **Ink blockout** (button in the Plans panel, `ink_blockout(scene, paper, only_selected)`): one click turns every recognised material of the scene's meshes (leaves, water, terrain, rock, wood, roofs, metal, masonry; judged by name) into its ink counterpart on the chosen paper — also on scenes that were built in another style — and the next click puts the originals back (kept on each object as `gla_ink_restore`). A quick blockout look for any level.
+- **Ink on paper style pack** (`ink`, not part of *Mixed*): wall, trim, roof and wood textures are pale blocks outlined in black (`_masonry_images(ink=True)`), and while a plan of this style is built an active **skin** gives the whole scene the look: stippled terrain (denser on grass, which tints the paper green; the paper darkens with the baked colour's brightness), stippled leaves and cacti, water in wave lines on bluish paper (lakes and rivers), rock cracks, wood and metal lines; the skin is switched off again after the build. **Paper**: the plan's `paper` field (`white`, `old`, `grey`, `cream`; Plans panel dropdown when the style is Ink) tints every surface (`INK_PAPERS`), green things greenish, water bluish, wood brownish (`INK_TINTS`); `tools/render_ink_style.py` renders a village in the style, `INK_PAPER=old python3 tools/make_ink_tileset.py` draws the ink tileset on another paper.
+- **Level from a tile map** (`tilemap` building, **Level from Tile Map...** button): a picture of a whole level made of square tiles (as in 16-bit action games) becomes a 3D level. Every tile gets a role from its colour and texture — floor, canopy (green mass) or stone (grey, rough) — `tilemap_analyze`, numpy only; single tiles can be overridden with `roles: {"x,y": 0|1|2}`. Floor stays flat, canopy and stone are raised (`canopy`, `stone` heights), walls are built where heights differ, and the picture itself is the texture with nearest filtering, so the pixel look is kept. `tile` (px) and `tile_m` (metres per tile) set the scale. **Tilesets and a modern look**: a `tileset` (sheet + roles JSON) matches map tiles exactly and adds a fourth role, **water**; the ground is one smooth surface (canopy swells into rounded mounds, banks slope into water), stone tiles are walls in tile-high bands with a bevelled top (`smooth: false` for plain blocks). `tools/make_tileset.py` draws an original 16-px tileset and a demo map. **Objects, trees, walk check**: a small clump of stone tiles standing alone on the floor (≤ `prop_max` tiles, ≤ 3 x 3) is a **prop** (role 4, `statue`), a small canopy clump is a `bush`; each prop is its own object (a short box carrying its sprite, `gla_prop` = {kind, rect}) with a floor tile showing under it, ready to be swapped for a model. **Canopy becomes real 3D trees** (`trees`, `tree_spacing`): round and cone trees on a jittered lattice well inside the forest, the canopy ground only a low mound (`canopy` 0.7). `tilemap_walk_check(roles)` floods the floor (canopy, stone, water and props block) from a start tile or the biggest region and reports regions, the reached share and the pockets. Tileset sheets may have a border and lines between tiles (`margin`, `gutter`). **Two heights and stairs**: new roles `upper` (5, a raised platform at `upper` metres, default 1.2, with cliffs down to lower neighbours) and `stairs` (6, `stair_steps` steps rising towards the upper tile it touches, flat floor when there is none). Floor and upper tiles touch without a way across; only a stairs tile joins them, which the walk check and the exit search respect. The game package gets a second floor at the platform's height and a `stairs` entry per stairs tile ({from, to, pos, up, rise}). The ink dungeon generator raises a platform at the end of one room, reached by a flight of stairs. **Apses**: a tileset lists tiles under `prop_kinds` (`{index: "apse"}`); such a prop tile becomes a half column built into the wall it stands against (`facing` = the wall side found from the stone neighbours): a semicircular stone shaft up to wall height whose flat top shows the tile's own picture; the ink tileset has four (wall north, east, south, west) and the dungeon generator lines two rooms with them. **Wall tiles with a partial brick top** (ink tileset): 15 side-mask variants (bricks only along the sides that face open ground, N=1 E=2 S=4 W=8) plus 4 corner variants, the rest stipple rock, like the walls of a hand-inked plan; a tileset can name a `wall_side` tile that the wall faces show instead of the map's own tile (the map and the sheet then become one atlas picture, `LA_TilemapAtlas_<id>`); `walltiles.first` in the json tells generators where the variants start. The re-skin simplifies the old layouts (1-tile spurs and dead-end nubs removed) before choosing tiles. **Re-skin into the ink style** (`tools/reskin_map.py` with `ink_tileset`): forest and stone become solid rock, rock beside open ground brick wall, water a chasm, small loose bits of the old map (statues, bushes) pillars and tiny floor pockets wall; several old sheets can be given comma separated. **Ink dungeon from scratch** (`tools/make_ink_tileset.py`): an original ink-on-paper tileset (paper floors with a dotted grid, outlined brick walls, stippled rock, pillars, chasm) and a generator that carves rooms and corridors from rock, fills a hall with pillars, rings another with pillars and cuts a chasm. Tiles a tileset marks `prop` become props: a single one is a **pillar** (a cylinder with a plain stone shaft and the tile's picture as its cap), several together an object. **Autotiles**: the demo tileset (`tools/make_tileset.py`) now carries 3 x 16 autotile variants (dirt over grass, water over sand, canopy over grass; the variant follows which of the four neighbours are the same kind, bits N=1 E=2 S=4 W=8) with rounded wobbly edges, foam and shadow rims, so coasts, forest edges and paths join up; `tileset_demo.json` lists them under `autotiles`. **Fix**: round tree crowns had zero-width pole quads that the glTF export dropped (hollow crowns in Godot); they now stop short of the poles and end in flat caps. **Re-skin** (`tools/reskin_map.py`): every tile of a map is looked up in its old tileset, takes its role and is replaced by a same-role tile of a new tileset, so one layout can wear any art; choose the new tiles per role (`floor=dirt,grass stone=brick`). **Godot demo** (`examples/godot_tilemap_demo`, `tools/export_demo_package.py`): a small Godot 4 project loads a tile-map package and lets you walk it with WASD; headless `--selftest` checks entrance, exit, props and trees against the walk rectangles. **Game package**: **Export Tile Map Package (glb + json)** writes the level (ground, props, trees) as glTF plus a `gla-export/1` JSON — the floor tiles merged into exact walkable rectangles, the entrance at the start of the biggest floor region, the exit at the tile farthest from it by walking, props (kind, position) and tree positions, and the walk check; `tilemap_game_package(data)` builds it from the `gla_tilemap` custom property the ground object carries. Limits: colour decides the roles without a tileset (green machinery reads as forest), no game export yet. The tool works with any tile map picture; none from a commercial game is shipped.
+- **Rapids**: a river's bed steepness (0-9) rides in the whole part of the ribbon's u; the river shader turns steep stretches into white water across the whole width.
+- **Ground cover**: scatter kinds `grass` (tufts of blades, up to 900/ha) and `flower` (five colours) in meadow, forest, tundra, mountain and island biomes (capped at 6000 per kind); rules may carry `wet` (0-1) so trees prefer low, damp ground near water.
+- **Water**: lakes are a sheet only over the wet grid cells with a baked `depth` attribute, shaded from turquoise shallows to deep blue with growing opacity, shore foam and ripples (`LA_Lake`); rivers get edge foam and flow streaks from their ribbon UVs (`LA_River`). Shader only.
+- **Ground look**: the terrain material multiplies the baked colour by patches (~6 m), grain and a slow warm/cool tint, and bumps the normal with fine noise; shader only, no geometry.
+- **Relief**: new `warp` (domain warp, metres) and `sharp` (broad flats, narrower crests) terrain parameters, set per biome (mountains `warp 45, sharp 1.6, ridged 0.7`); mountains now have ridges and valleys and **snow on the peaks**. Verified on Blender 5.3.0 (full suite passes).
+
+## 0.63.0 — a house from a picture of its floor plan
+
+- **House from Floor-Plan Picture...** (Plans panel): reads an architect's drawing (black walls on a light background, thin lines for furniture and text, door swings as quarter circles) and builds a `floor_plan` building. Only thick strokes count as walls (thin lines are ignored); **a window** is a gap in an outside wall (big glazing and a garage door by width), **a door** is a swing arc in front of a gap in a wall (each with its own hinged `Door_Panel_NNN` leaf; a doorway whose arc is not recognised simply stays an open doorway), the lowest opening in the picture is the front entrance and stays open. Floor and roof slabs follow the outline, lamps hang in the rooms. The scale is set by the real width of the house (`House width`) or `mpp`.
+- **Several floors**: give the pictures of the upper floors (same scale; lined up on the middle of their walls) and add `params.stairs` (`floor`, `x`, `y`, `dir`, `width`): the flight is built, the floor above gets a hole over it.
+- **`floor_plan_walk_check(layout)`** walks the house from the front opening (doorways, stairs) and reports the share of every floor that can be reached and the unreachable pockets. The tests draw a house with numpy (walls, a door with its arc, a window, furniture outlines, two floors, stairs) and check all of this.
+- Limits: walls must be axis-aligned (a diagonal wall becomes steps), rooms are not named (no text reading), doors whose swing arc touches other lines may be missed (the gap stays open), furniture is not built, the roof is a flat slab.
+
+## 0.62.0 — richer rock city, one Add menu
+
+(see the two entries below under 0.61.0 — they ship in 0.62.0)
+
+## 0.61.0 — plans: the rock city
+
+- **`rock_city` building** (**Rock city** button): a city carved into a mountain. **The mountain is made first** (a ridge height function that follows the stepped profile of the city and climbs on to a summit behind it, rock on steep cells, earth on gentle ones) and the ledges are cut into it: they taper towards the summit, are uneven (rise, depth, left and right width all vary), and each ledge's side cuts reach up to the mountain's own surface. Ledges one above the other (`levels` 2-8, `rise`, `depth`, `width`), a cliff wall behind each ledge with **carved facades** (temple fronts with a pediment, house fronts with windows, tombs, some sealed) cut into it, a **real room behind every facade** (floor, ceiling, bench and table, a lamp, the door leaf as a separate `..._Panel_NNN` object that opens), stairs up the side of every cliff (alternating sides), boulders along the edges, trees and bushes on the ledges, rock flanks and a summit mass with lumpy skyline. A **serpentine road** with parapets zigzags up to the first ledge (`road`; without it a straight flight of steps).
+- **Curved terraces** (`curve`): every ledge wall bows forward or back along a parabola (zero at the ledge ends), so the terraces are no longer straight; facades sit flat on their own face and follow the curve. **Caves** (`caves`): a doorway cut into the rock opens on a short tunnel and an uneven chamber (a lumpy ring of rock walls, a domed ceiling, an earth floor) under the ledge above; walkable and checked. **No cracks**: the cut walls come flush with the mountain's surface at the top and the floors run on under the rock.
+- **Richer rock city**: crags and ridges on the mountain, grass on gentle slopes with scrub and trees, columned **porticos** with free-standing columns, pointed-arch surrounds on tombs (the arch beam helpers at work), lanterns beside every door, rooms with shelves, barrels and sarcophagi, caves with stalactites, stalagmites and a pool, fountains on the ledges and flags along the lips.
+- **Simpler Plans panel**: the wall of ~28 buttons is one **Add a plan at the 3D cursor** menu, grouped (buildings, places, cities on hills and in rock, ground); the panel is no longer "experimental" and opens by default; a test checks the menu offers every kind exactly once.
+- **Organic materials**: procedural rock built from stretched noise bands (strata) and fine grain on object coordinates, no image tiles — three tones (`rock`: SAND / GREY / RED), a lighter carved-stone material for the facades and a dusty ground.
+- **`rock_city_walk_check`**: a grid walk from the foot of the road proves the road, every ledge, the stairs and every room through its door can be reached; obstacles block only at their own height. The walk is two-layered (the surface and the insides under the ledges, joined only at doorways), so rooms and caves under a ledge never hide its floor. The tests run it for several seeds, level counts and the no-road variant.
+- The great-arch idea for the terrace city was tried and dropped (too big); the arch beam / road helpers (`_ac_beam`, `_ac_curve`, `_ac_ramp`, `_ac_spiral`) are kept for gates and entrances.
+
+## 0.60.0 — plans: generated house plans, Swan castle variants
+
+- **Villa generator** (**Villa** button, `plan: "random"`): a house plan from a seed instead of one fixed plan — square junction halls joined by wings (a corridor down the middle, rooms on both sides) arranged as a bar, an L, a U, a T or a ring round a courtyard (`plan_shape`, `random` picks one), 1-3 floors, wing length and room depth, public rooms / service rooms / bedrooms by wing and floor, stair towers on the outside of junction halls serving every floor, a front entrance facing south where it can and a side door. `mansion_generate_plan(shape, seed, floors, wing, depth)` returns the plan dict, so a generated plan can also be edited by hand. The tests build and walk-check every shape for several seeds and floor counts.
+- **Swan castle variants**: `shuffle` puts the hall themes in a seeded order, `roof_pitch`, `turret_r` and `top` (`dome` / `spire` / `lantern` over the stair tower) change the silhouette; defaults are unchanged.
+- The terraced hill city was already generated from its seed and parameters (tiers, peaks, shapes, irregularity, buildings).
+
+## 0.59.0 — plans: the mansion (a house from a floor plan)
+
+- **`mansion` building** (**Mansion** button): a big country house built from a floor plan given as data — rooms with a name, floor, rectangle and kind on up to three floors. Walls and pointed windows from the wall-run builder,
+  gable / hip roofs and chimneys from the house roof builders, **doors found from the plan** (circulation rooms join each other, every other room joins the one it touches, wide archways between halls, extra doors from the plan),
+  **stair towers** from the round tower builder linked to the rooms and floors they serve, entrances with a porch, rooms furnished by kind (a piece stays only if the room remains walkable) and lit, door leaves as separate objects.
+- **The built-in plan `bearwood`** follows the arrangement of the Bear Wood plan: public rooms (drawing room, morning room, library, dining room, billiard room) round a two-storey picture gallery, a stair hall with a tower, bedrooms,
+  nurseries and dressing rooms above, and a long servants' wing (kitchens, servants' hall, pantries, maids' rooms) with its own stair tower — 48 rooms, 47 doors, 2 towers. `params.plan` also takes your own dict, so any plan can be typed in or traced.
+- **Façade** (`facade`, on by default): window sills, jambs and lintels, a cornice under the eaves, pilasters on long runs, blind bay windows on the garden rooms, gabled dormers on the long roof slopes (kept clear of other roofs and towers) and a pediment over the porch. Decoration only — walkability is unchanged.
+- **`mansion_walk_check`**: every room reached from the front door through doors and stair towers, every room walkable between its own doors; the tests run it for many seeds, a tiny custom plan and a plan with an unreachable room.
+
+## 0.58.0 — plans: the Swan castle
+
+- **`swan_castle` building** (**Swan** button, `palace: "castle"` in a terrace city): a tall castle combined from the plugin's own builders — the **round tower builder** as the central stair tower (a storey and a turn of
+  spiral stairs per floor, lanterns), the **wall-run builder** of the village houses for the outer walls (tall pointed windows, an arched door), the **house roof builder** for the gable roofs, more round towers as corner turrets with spires,
+  the terrace city's domes and furniture, the plugin's barrel props. A lobby with a fountain, a great hall on each side of the stair tower on every floor (banquet, ballroom, throne room, library, treasury, salon, gallery, bedrooms), all lit.
+- **`swan_castle_walk_check`**: every hall is walked from its doorway at the stair tower, the lobby from the front door, and the tower's storeys and doorways are checked against the floors; the tests run it for many sizes and inside the terrace city.
+- **Terrace city + castle**: `palace: "castle"` builds it on the first summit (the summit is drawn at least 27 m across); the **Land** example does. The city mesh has a gold material (slot 7).
+
+## 0.57.0 — plans: the terraced hill city
+
+- **`terrace_city` building** (**Terraces** and **Twin** buttons): a stepped hill with terraces all round it — each a ring round the next — joined by one to three flights of real steps (`flights`) per terrace, on different
+  sides and not in line, so the way up winds round the hill; you can walk from the gate over the arched bridge, up every level, round the hill and into the palace. `peaks: 2` gives **two summits**
+  on a shared base, each with a palace, joined by an arched viaduct. `width` / `depth` 0 = the smallest size that fits (`terrace_city_size`). Open domed pavilions, domed houses with windows (sills, reveals) and a door, slim minarets, a domed palace with
+  four spired turrets and a lantern, a gate house with an arch, a pool, trees and bushes, ribbed domes, plinth and cornice rings, a paved central lane.
+- **More buildings**: houses, chapels and huts from the village generator (`village`) with the textures of the node's `style`, arcades, belfries, summer-houses; **crenellated walls with towers and a gate** (`walls`);
+  **waterfalls** (`waterfalls`) with a spillway and a pool; **city on land** (**Land** button, `terrace_city_heightmap()`): the city in a terrain whose heightmap makes a valley, hills and mountains.
+- **Mixed terrace shapes** (`shapes`: `mixed`, `rect`, `round`, `polygon`): round, 6/8/10/12-sided, capsule (half-round ends) and apse (one half-round end) terraces, each inscribed in its rectangle
+  and shrunk until a ring of at least 14 m fits round it; a summit that comes out too small is redrawn. Two summits can have different shapes; the viaduct finds where a line across both meets their outlines.
+- **Irregular, off-centre terraces** (`irregular`): every terrace is a polygon — corners cut diagonally or stepped, bays bitten out of the sides — pulled in by a different amount on each
+  side, so the summit sits to one side. New buildings: eight-sided houses with double doors, tower houses with pointed roofs, **ruins** (`ruins`: broken wall ring, column stumps, rubble, an open doorway),
+  **fountains** (`fountains`: basin, water, stem, bowl, spray) on the plaza and the terraces. The walk check also handles polygons, flights at any angle and thin walls at any angle.
+- **Interiors**: about 70 % of the houses (`interiors`) are furnished with a dwelling (bed, chest, round table, stools), a library (shelves, reading table) or a shrine
+  (altar, candles, pillars, runner); the palace has a hall (mosaic floor, ten columns, dais with a throne, runner, chandelier). Every room gets a warm point light (`lights`).
+  The other houses have a fixed shut door.
+- **Doors that open**: every doorway has its leaf as a separate object `Door_Panel_NNN` with its origin on the hinge (two leaves on the palace), the convention the
+  game engines swing.
+- **Proper UVs**: the new builder maps every face planar (the old box helper smeared tops and bottoms into stripes), so stone and paving look like stone and paving.
+- **`terrace_city_walk_check(layout)`**: walks a height grid from the gate (steps of at most two risers) and reports whether the palace front, every furnished room (85 %+ of its
+  floor) and 97 % of the free terrace cells can be reached. The tests also check that a missing flight of stairs or a wall in front of the palace is noticed.
+
+## 0.56.0 — plans: pictures, instancing, rounded roads, round-hut UVs
+
+- **Import a floor plan from a picture** (PNG, JPG, BMP, TIFF, WebP — *Import Plan (SVG, DXF, image)...*): a colour legend says what each colour is
+  (`PLAN_RASTER_LEGEND`: red house, magenta chapel, orange barn, yellow stable, purple tower, green tree, brown/grey yard, dark grey road, sand / dark green / pale blue /
+  light grey desert / forest / tundra / mountain regions). Filled areas become buildings (smallest rotated rectangle) or yards and regions (outline), blobs trees
+  or towers, strokes of the road colour are thinned to centre lines (Zhang-Suen) and simplified. Example: `docs/examples/village_plan.png` (0.15 m per pixel).
+- **Instancing**: `params.instancing` on a plan's root (`true` = 4 variants, or a number) makes houses and huts of the same kind and parameters share a few meshes
+  (sizes snap to whole metres); a city is stored once per variant instead of once per house. The City example uses it.
+- **Rounded road corners**: at dead ends and bends (> 12 degrees) the ribbon now ends in a disc with a curved kerb instead of a square corner; junctions of three or more roads keep the overlap.
+- **Round huts (dome, silo)**: textures run around each ring in whole tiles and along the meridian — no diagonal planar smear, no seam.
+
+## 0.55.0 — plans: heightmaps and several region biomes
+
+- **Heightmap terrain**: `params.heightmap` = `{"file": "map.png"}` (relative to the .blend, or absolute) or `{"image": "name in this file"}`, with `height`
+  (metres from the darkest to the brightest pixel), `mix` (0 = noise relief only, 1 = heightmap only; between blends them) and `invert`. The image is
+  stretched over the terrain (top of the image = +y), sampled bilinearly, stored per vertex and combined with the noise in the Geometry Nodes tree
+  (*Heightmap Height* / *Heightmap Mix* inputs). Pads, rivers, bridges, colours and vegetation follow the real heights.
+- **Several biomes in regions**: `params.regions` is a list of `{"biome": "desert", "polygon": [...], "blend": 12}` or `{"biome": "tundra", "noise": {"scale", "bias",
+  "blend"}}` entries — up to three different biomes besides the terrain's own (entries with the same biome join up). Each biome brings its relief, palette and
+  vegetation; later ones override earlier ones where they overlap. `region_biome` and friends still work and count first.
+- **`pad_mode: "terrain"`**: instead of cutting the ground to each plan's `z`, every plan takes the ground height where it stands — buildings, yards and street
+  networks are lifted (with everything below them), and a road between two plans slopes between the ground heights at its ends. The default, `"plan"`, keeps the old behaviour.
+- **Drawing import**: several differently labelled biome shapes in an SVG now give several regions.
+
+## 0.54.0 — plans: floor-plan import and polygon regions
+
+- **Import SVG / DXF floor plans** (*Import SVG/DXF...* in the Plans panel, or `plan_import_file`): closed shapes become buildings (the smallest rotated
+  rectangle gives width, depth and rotation), shapes labelled *yard / compound / farm / fence / ward / wall* become compounds with a fence and a gate that
+  adopt the buildings inside them, open lines become one bare-road block, circles become trees or towers. A shape's kind comes from its label (SVG id or
+  Inkscape label, DXF layer): `house`, `chapel_2`, `barn-north` ... Set *Metres per unit* to scale the drawing.
+- **Biome regions from a drawing**: a closed shape labelled with a biome (`desert`, `forest_2` ...) makes the plan a terrain whose second biome fills it.
+- **Polygon regions** on terrain: `params.region_polygons` (a list of polygons, or `{"polygon": [...], "blend": metres}`) says exactly where `region_biome`
+  rules; the border fades over `blend`. The noise mask is off unless `region_noise: true`.
+
+## 0.53.0 — plans: districts and a city
+
+- **Blocks see each other**: a block now keeps its lots clear of every building and road of the rest of the plan (earlier districts, explicit buildings,
+  other roads), so districts side by side never overlap.
+- **City example** (**City** button): a round wall (250 m) with towers and four gates, two avenues, and five districts — a ring-and-spoke market centre,
+  a grid craft quarter, an organic old town, gardens with trees and a harbour road — each its own block with its own road generator, `fill` rules and `infill`.
+
+## 0.52.0 — plans: bridges, ridged biomes
+
+- **Bridges**: where a block's road crosses a river the road no longer dams it; the river wins under the road and a stone bridge (deck, parapets, end posts)
+  is built along the road across the crossing (`PB_<id>.bridges`).
+- **Ridged relief** (`params.ridged`, 0..1; a *Ridged* input on the modifier): crest-like ridges — dunes in the desert, sharper peaks in the mountains.
+  Mountains are greyer with snow only on the highest tops; desert hollows are sand coloured.
+
+## 0.51.0 — plans: polish round 3
+
+- **Edit parameters in the panel**: an *Edit a parameter* box in the Plans panel — Node (empty = the plan, or an id like `farm` / `land/hamlet`),
+  Key (`biome`, `fence_height`, `style`, `transform.z` ...) and Value (number, word, true/false or JSON) with a *Set on <plan>* button; the plan is
+  validated, a bad value is refused. Then press Build. (`plan_set_param`.)
+- **Earth and earthbag** look like cob and stacked bags instead of brick; weathering blotches on every procedural texture are smooth, not blocky.
+- **No more black squares** at the corners of flat roofs with parapets (coplanar wall caps overlapped there).
+- **Denser towns**: blocks take `infill` (0..): after the lots along the roads, houses are also placed in the space between streets, turned toward the
+  nearest road (`infill_reach`). The Town example uses it.
+- **Smoother rivers**: paths are corner-cut (Chaikin) before carving.
+
+## 0.50.0 — plans: biome regions
+
+- **Two biomes on one terrain**: `params.region_biome` (any biome name) takes over where a slow noise mask says so — `region_scale`
+  (feature size, m), `region_bias` (share of each biome), `region_blend` (how soft the border is). Relief, feature size, palette, rock and
+  earth colours and vegetation all blend; the second biome never dips below the first one's water line, so mountains do not flood. Plan pads still win.
+
+## 0.49.0 — plans: rivers
+
+- **Rivers** on terrain plans: `params.rivers` is `"auto"` (default: one meandering river in meadow, forest and mountains, routed to keep
+  clear of your plans), `"none"`, or a list of `{"path": [[x, y], ...], "width": 2..40}`. The channel is carved by the same Geometry Nodes
+  tree, the bed never rises downstream, a water ribbon follows it, and vegetation keeps off the banks.
+
+## 0.48.0 — plans: terrain, biomes, towns
+
+- **Terrain plans** (`type: "terrain"`): a gridded ground sheet whose relief and colours come from a **Geometry Nodes** modifier
+  (4D noise, island fall-off, flattening pads, skirt; *Amplitude, Feature Size, Detail, Roughness, Seed, Base, Sea Level, Island* stay
+  editable in the modifier panel). Every building, compound and road below it flattens the ground to its own height and eases back into
+  the relief; paths between plans on different heights slope.
+- **Six biomes**: meadow, forest, desert, tundra, mountains, island — ground palette (altitude ramp, rock on slopes, trodden earth under
+  plans), relief, lakes or sea, and scattered trees, bushes, rocks and cacti (merged into a few meshes). A *Biome* dropdown and a
+  **Terrain** button (hamlet + farm + watchtower + path on a terrain) in the Plans panel.
+- **Walled town** example (**Town** button): round wall with towers, gate and approach road, ring-and-spoke streets with houses.
+  Wall towers are never placed in a gateway.
+- `"fill": []` on a block now means a bare road (no lots); sloping connection roads; terrain, biome and town docs.
+
 ## 0.47.0 — plans: styles, shapes, huts
 
-- **Seven style packs** — Medieval, Egyptian, Mexican adobe, Chinese, Inca, Futuristic, Alpine chalet — plus **Mixed** (every building,
+- **Seven style packs** — Medieval, Egyptian, Mexican adobe, Chinese, Inca, Modern (futuristic), Alpine chalet — plus **Mixed** (every building,
   fence and road picks its own pack). Packs are data: wall, trim, roof and wood materials (procedural, packed textures) and per-kind
   building proportions; explicit parameters always win. A *Style* dropdown in the Plans panel; layouts account for each style's sizes.
 - **New roofs**: hipped, **curved** (concave sweep with upturned eaves, used by the Chinese pack) and flat with a parapet; `roof_overhang`.
