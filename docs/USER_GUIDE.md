@@ -40,9 +40,12 @@ live Geometry Nodes modifier itself, so do not apply the modifier first (that dr
 
 ### Room shapes
 
-*Rectangular*, *Round* (every Round room is a merged n-gon disc with a wall that follows the curve and a real opening
+*Rectangular*, *Round* (a smooth floor with a wall that follows the curve and a real opening
 wherever a corridor connects — **Room Shape Sides** sets the smoothness), *Mixed*, and *Cave* (organic tunnel networks).
 Round-room walls can be **Masonry** (default) or the older **Classic** plain-box ring.
+
+Round rooms have odd sides, and corridors enter them only at the middle of a side, so every doorway sits square in the ring.
+A small, crowded grid holds slightly fewer round rooms than rectangular ones.
 
 ### Props
 
@@ -341,6 +344,28 @@ A block's `infill` (for example `"infill": 2.0`) places extra houses between the
 * Press **Freeze** once a layout is right; from then on the buildings are fixed and can be moved by hand in the plan.
 * Seeds are derived per node from the parent's seed and the node's id, so adding a building never reshuffles the others.
 * Large plans: heavy parts (towers with interiors, many windows) cost vertices; set `detail` to `LOW` and drop interiors for big sites.
+
+## World generator
+
+An island world made as maps first: height, rivers, lakes, biomes, then the add-on's towns, castles, farms and other places on
+levelled ground, joined by roads. It has **no panel yet**; run it from the command line in the repo folder:
+
+```
+blender --factory-startup -b -P tools/generate_world.py -- <out folder> [size m] [cell m] [seed] [options]
+```
+
+Size is 400-8000 m (default 2000), cell size 1-16 m (default 4). The same seed and settings give the same world.
+
+| Option | Effect |
+|---|---|
+| `--erosion=0..1` | Rain cuts gullies and lays debris down, steep slopes slide |
+| `--strata=0..10` | Steps the land into rock layers |
+| `--meander=0..1` | Bends the rivers, more on flat ground |
+| `--build` | Also builds the world in Blender and exports one `.glb` per chunk |
+| `--ink` | With `--build`: the ink-on-paper look |
+
+Without `--build` the folder gets `world.json`, `height16.png`, `height.f32`, `biome.png` and `overview.png`.
+From Python: `generate_world(size, res, seed, erosion=0.5, meander=0.8)`, then `world_build` and `world_export_chunks`.
 
 ## Exporting
 

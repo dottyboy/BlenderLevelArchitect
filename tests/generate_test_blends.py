@@ -13,7 +13,7 @@
 # is the actual index: which file has which settings. Renders/test_NN.png
 # matches its test_NN.blend one-to-one.
 #
-# Usage (one scenario per Blender process, invoked by generate_test_blends.sh):
+# Usage (one scenario per Blender process, invoked by tools/generate_test_blends.sh):
 #   blender --background --factory-startup --python tests/generate_test_blends.py -- <scenario_index>
 #
 # Run all scenarios: ./generate_test_blends.sh [path-to-blender]

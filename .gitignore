@@ -10,10 +10,9 @@ __pycache__/
 /*.blend
 
 # Build output -- regenerate with ./build_package.sh
-/dist/game_level_architect/
-/dist/game_level_architect.zip
+/dist/
 
-# Generated test .blend files -- regenerate with ./generate_test_blends.sh
+# Generated test .blend files -- regenerate with tools/generate_test_blends.sh
 # and tests/generate_cave_gallery.py
 /test_blends/
 

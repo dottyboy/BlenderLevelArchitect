@@ -33,7 +33,7 @@ This project has two layers of testing, and both matter for different reasons:
    prop mesh-building code (vertex winding, face construction, etc.). It's caught real,
    project-wide bugs the mock structurally can't see.
 
-Run `./generate_test_blends.sh [path-to-blender]` too if your change affects generated geometry
+Run `tools/generate_test_blends.sh [path-to-blender]` too if your change affects generated geometry
 visibly — it builds one `.blend` per scenario in `tests/generate_test_blends.py`'s `SCENARIOS`
 list (all on the same fixed seed) plus a top-down PNG render of each into `test_blends/Renders/`,
 so a feature can be glanced at without opening Blender. Add a new scenario tuple there for any

@@ -1,4 +1,6 @@
-# World generator plan (draft, 2026-10-22)
+# Plan system design (original draft, 2026-10-22)
+
+*Historical design note for the nested **plans** system. The format as built is in [PLAN_FORMAT.md](PLAN_FORMAT.md); the island **world generator** is described in the [User Guide](USER_GUIDE.md#world-generator).*
 
 Direction: Game Level Architect grows from dungeons/towers/castles into a general generator, scaling from one building to a
 city. Not tied to one game. Cultures (style packs) come after the first small result; scope grows step by step.

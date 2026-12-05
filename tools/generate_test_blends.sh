@@ -8,12 +8,12 @@
 # test_01.blend, etc.) -- a scenario's shape can be glanced at without
 # opening Blender at all, not just confirmed to generate without erroring.
 #
-# Usage: ./generate_test_blends.sh [path-to-blender-binary]
+# Usage: tools/generate_test_blends.sh [path-to-blender-binary]
 # Falls back to $BLENDER_BIN, then whatever "blender" resolves to on PATH.
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # the repo root
 BLENDER="${1:-${BLENDER_BIN:-blender}}"
 
 # Keep in sync with len(SCENARIOS) in tests/generate_test_blends.py.
@@ -22,7 +22,7 @@ NUM_SCENARIOS=30
 if ! command -v "$BLENDER" >/dev/null 2>&1 && [ ! -x "$BLENDER" ]; then
     echo "ERROR: Blender binary not found: $BLENDER" >&2
     echo "Pass it as an argument, or set BLENDER_BIN, e.g.:" >&2
-    echo "  ./generate_test_blends.sh /path/to/blender" >&2
+    echo "  tools/generate_test_blends.sh /path/to/blender" >&2
     exit 1
 fi
 
