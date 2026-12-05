@@ -722,6 +722,8 @@ class VIEW3D_PT_GameLevelArchitect(bpy.types.Panel):
         col.prop(scene, "wfc_export_binary", text="Binary (.glb)")
         col.prop(scene, "wfc_export_include_lights", text="Include Lights")
         layout.separator()
+        layout.operator("object.gla_export_game_ready", text="Export Game-Ready (LOD + collision)", icon='EXPORT')
+        layout.separator()
         export_row = layout.row(align=True)
         export_row.scale_y = 1.4
         _color_swatch(export_row, 'COLLECTION_COLOR_01')

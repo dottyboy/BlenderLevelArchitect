@@ -10,6 +10,7 @@ from .plan_format import PlanError, plan_list_ids, plan_clear_stored, plan_clear
 from .world import generate_world, world_export_chunks
 from .plan_build import world_build
 from .ui import _level_step_done
+from .game_ready import OBJECT_OT_GLAGameReadyExport
 
 
 WORKSPACE_NAME = "Level Architect"
@@ -233,6 +234,10 @@ def _draw_actions(layout, scene):
     elif mode == 'WORLD':
         _draw_world(col, scene)
     else:
+        big = col.row()
+        big.scale_y = 1.4
+        big.operator("object.gla_export_game_ready", text="Game-Ready (LOD + collision)", icon='EXPORT')
+        col.separator()
         level = col.column(align=True)
         level.enabled = bpy.data.objects.get(BLUEPRINT_OBJECT_NAME) is not None
         level.operator("object.export_level_gltf", text="Level (glTF/GLB)", icon='EXPORT')
@@ -290,7 +295,7 @@ def _draw_header(self, context):
         row.operator("object.gla_workspace", text="", icon='WORKSPACE')
 
 
-_CLASSES = (OBJECT_OT_GLAWorkspace, OBJECT_OT_GLAWorldGenerate, OBJECT_OT_GLAWorldExport,
+_CLASSES = (OBJECT_OT_GLAGameReadyExport, OBJECT_OT_GLAWorkspace, OBJECT_OT_GLAWorldGenerate, OBJECT_OT_GLAWorldExport,
             VIEW3D_PT_GLAWorkflow, VIEW3D_PT_GLAWorld)
 _SCENE_PROPS = {
     "gla_mode": lambda: EnumProperty(name="Mode", items=[item for item, _tab in MODES], default='LEVEL', update=_update_mode,
