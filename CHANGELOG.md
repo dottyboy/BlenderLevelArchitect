@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.68.0 — animation libraries, characters, vehicles, items, Godot addon
 
 - **Godot addon** (`godot/addons/gla_import`): a game package becomes a scene with collision, a baked navmesh, markers, locked doors and lights; helpers for exported vehicles and characters.
 - **Animations mode**: tidies your own downloads (zips and FBX), lists what a clip set still misses (Shooter, RTS infantry, or your `clips.json`) and builds one GLB library, optionally with walk and run in place. No animation files are included. **Everything** builds one library per pack; files without an animation are skipped and listed.

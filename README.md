@@ -44,6 +44,22 @@ Everything is procedural, seeded and reproducible, comes with real doors, window
 </tr>
 </table>
 
+## Characters, vehicles and items
+
+The **Models** mode generates game models with their pivots, skeleton and painted textures; the **Animations** mode builds
+animation libraries from clips you download yourself (none are included).
+
+<p align="center"><img src="docs/img/models_characters.png" alt="Generated humanoid characters with different proportions, gear and paint, some with four arms, posed with retargeted animations" width="900"></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/models_vehicles.png" alt="Generated tank, armoured carrier, jeep, truck and artillery in camouflage with team colours"><br><sub>Vehicles with turning turrets, barrels and wheels, and a swappable team colour</sub></td>
+<td width="50%"><img src="docs/img/models_items.png" alt="Generated weapons and pickups"><br><sub>Weapons that go into a character's hand, and pickups</sub></td>
+</tr>
+</table>
+
+Details: [Animations](docs/USER_GUIDE.md#animations) and [Models](docs/USER_GUIDE.md#models-characters-and-vehicles) in the user guide.
+
 ## Install
 
 1. Download `game_level_architect.zip` from the [Releases page](https://github.com/dottyboy/BlenderLevelArchitect/releases/latest) (don't unzip it).
@@ -64,7 +80,8 @@ Requires **Blender 4.2 LTS or newer** (tested on 4.2.21, 5.2.2 and 5.3.0). The b
 
 <p align="center"><img src="docs/img/work_modes.gif" alt="The Level Architect workspace going through the Level, Structures, Plans and World modes" width="900"></p>
 
-**A whole site instead?** Switch to the **Plans** mode, pick a **Style** and **Biome**, choose something from **Add a plan at the 3D cursor** (a village, a terrace city, a rock city, a villa...) and press **Build**.
+**A whole site instead?** Switch to the **Plans** mode, pick a **Style** and **Biome**, choose something from **Add a plan at the 3D cursor** (a village, a terrace city, a rock city, a villa...) and press **Build**.  
+**A character or a vehicle?** Mode **Models** → *Humanoid*, *Vehicle* or *Item* → **Generate**.  
 **A house from a drawing?** Plans mode → **House from Floor-Plan Picture...**, pick the picture, set its width in metres.
 
 The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
@@ -80,6 +97,7 @@ The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 | **Plans: whole sites** | A site described as nested data — fortress, farm, hamlet, street, district, walled town, huts, terrace city, rock city — in one of **seven style packs** (or a mix), with regular, round or organic shapes, on a **Geometry Nodes terrain** in six biomes. Stored in the .blend and as JSON. |
 | **Buildings from plans** | **Mansion** from a room plan, **Villa** generator (random plans), **Swan castle**, and a **house traced from a picture** of its floor plan (several pictures for several floors). |
 | **Import** | SVG, DXF or a painted PNG for a whole village; a greyscale **heightmap** for the ground; a floor-plan picture for a house; a **tile-map picture** (a level drawn from square tiles) for a 3D level that keeps its pixel look. |
+| **Models and animations** | Humanoids with a Mixamo-named skeleton, vehicles, weapons and pickups, all with painted textures and GLB export; animation libraries built from your own downloads. |
 | **Engine export** | glTF/GLB with LODs and collision meshes, gameplay data (spawns, loot, locks and keys), and **game packages**: glb + JSON of walkable areas, rooms, stairs, lights and props — per floor if you like. |
 | **Tested** | 1600+ automated checks (ray-cast passability, grid walk checks, normals, vertex budgets, round-trips) on Blender 4.2 LTS, 5.2 and 5.3. |
 
@@ -349,6 +367,7 @@ Short screen recordings of the level generator (they predate the work modes, tow
 * The default step stairs rise 0.5 m or more per step; for physics-based characters use the *Ramp* stair style.
 * Game-ready collision follows the visible shape, so brick-by-brick masonry gives heavy collision meshes.
 * On UPBGE, "Hinge Physics" for door panels is experimental and unverified in a live session.
+* Generated models are simple, built of rigid parts: no skinning, no animated fingers; vehicle tracks do not move.
 * Early testing release — expect rough edges. Generation is fully seeded, so bug reports with settings are easy to reproduce
   (*Debug: Last Generation Params > Copy Parameters*).
 

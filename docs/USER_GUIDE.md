@@ -23,10 +23,12 @@ See [Install](../README.md#install) for the steps.
 | **Plans** | Houses, villages, cities, terrain, imports | The *Plans* panel |
 | **World** | Whole islands | The *World Generator* panel |
 | **Export** | Everything that leaves Blender | glTF, collision, game-ready, game packages |
+| **Animations** | Libraries from your own downloaded clips | The *Animation Library* panel |
+| **Models** | Characters, vehicles, weapons, pickups | The *Model Generator* panel |
 
 Switch with the buttons at the top of the sidebar panel or the drop-down in the 3D View header.
 
-![The five work modes](img/work_modes.gif)
+![Switching work modes](img/work_modes.gif)
 
 **Open Level Architect Workspace** (sidebar, or the icon beside the header drop-down) makes a workspace of that name from the
 current one. Its lower right editor (Properties, Tool tab) holds the mode switch and the mode's main actions in the order
@@ -466,6 +468,8 @@ godot --path examples/godot_dungeon_demo
 
 **Animations** mode turns clips you downloaded yourself into GLB libraries for the game. The add-on ships **no** animation files and downloads nothing.
 
+![Animations mode](img/gui_animations.png)
+
 ### 1. Make the animation folder
 
 Create a folder **outside any repository or shared project**, for example `Animations`. In Blender pick **Animations** mode, choose that folder as **Folder** and press **Check Downloads** once. It creates `downloads/` inside.
@@ -543,6 +547,8 @@ Check the licence of whatever you download. Mixamo clips may be used in a game, 
 
 **Models** mode has three kinds: **Humanoid**, **Vehicle** and **Item**.
 
+![Models mode with a generated humanoid](img/gui_models.png)
+
 ### Humanoids
 
 **Humanoid** generates a humanoid: a skeleton with Mixamo bone names in T-pose and a rigid part on every bone, like an action figure. Nothing is skinned.
@@ -557,6 +563,8 @@ Check the licence of whatever you download. Mixamo clips may be used in a game, 
 
 Fingers are not animated.
 
+![Generated characters](img/models_characters.png)
+
 ### Vehicles
 
 Tank, armoured carrier, jeep, truck and artillery, with scale, width, length, turret and barrel factors, a paint pattern, a paint colour and a **team** colour.
@@ -566,6 +574,8 @@ Tank, armoured carrier, jeep, truck and artillery, with scale, width, length, tu
 * **Own parts:** select your mesh, then the vehicle part (active), and press **Replace Active Part**. The mesh stays where you modelled it, takes the old part's name and pivot, keeps its children and survives regeneration.
 * **Export Vehicle** writes a GLB with those named nodes. Vehicles and characters face Blender's -Y, which is +Z in Godot.
 
+![Generated vehicles](img/models_vehicles.png)
+
 ### Weapons and pickups
 
 Pistol, submachine gun, rifle, rocket launcher, sword, grenade, health pack, ammo box, armour, key and crate, each with a scale and an accent colour, painted from a small shared atlas.
@@ -573,6 +583,8 @@ Pistol, submachine gun, rifle, rocket launcher, sword, grenade, health pack, amm
 * A weapon's origin is its grip, the barrel points along -Y, and the empty `Muzzle_…` marks the tip. A pickup stands on its origin.
 * **Right Hand / Left Hand** puts the selected weapon into a generated character's hand. It follows the animations, stays when the character is regenerated and is exported with it.
 * **Export Item** writes one GLB with the item at the origin.
+
+![Generated weapons and pickups](img/models_items.png)
 
 ## Tips
 
