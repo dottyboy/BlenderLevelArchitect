@@ -10,7 +10,7 @@ from bpy.props import BoolProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 
 from . import bl_info
-from .common import (
+from .common import (HORIZONTAL_NEIGHBORS,
     BLUEPRINT_OBJECT_NAME, CASTLE_OBJECT_NAME, DOORS_OBJECT_NAME, DOORS_ROUND_OBJECT_NAME,
     PROPS_DECORATION_OBJECT_NAME, PROPS_LIGHT_NAME_PREFIX, PROPS_TORCH_OBJECT_NAME,
     ROUND_FLOOR_OBJECT_NAME, STAIRS_OBJECT_NAME, TILE_ENTRANCE, TILE_EXIT, TILE_STAIR,
@@ -162,7 +162,9 @@ def _build_game_package(scene, blueprint_obj, glb_name="", floor=None):
         ends = [next((c for c in sorted(walkable) if tile_ids.get(c) == tile), None) for tile in (TILE_ENTRANCE, TILE_EXIT)]
         taken = {(int(round(p_[0] / ts)), int(round(p_[1] / ts)), int(round(p_[2] / fine_h))) for p_ in _prop_cells()}
         gameplay = build_gameplay(walkable, room_meta, links_all, ends[0], ends[1], scene.wfc_seed, spot,
-                                  scene.gla_enemy_density, scene.gla_loot_chance, scene.gla_locked_rooms, taken, _holes(scene, blueprint_obj))
+                                  scene.gla_enemy_density, scene.gla_loot_chance, scene.gla_locked_rooms, taken, _holes(scene, blueprint_obj),
+                                  {c for c in walkable if room_ids.get(c, -1) < 0 and extra.get("z_offset", {}).get(c, 0.0) > 0.01
+                                   and any(tile_ids.get((c[0] + dx, c[1] + dy, c[2])) == TILE_STAIR for dx, dy in HORIZONTAL_NEIGHBORS)})
         if gameplay is not None and floor is not None:       # the level is solved as a whole, each file lists its own floor
             for key in ("enemy_spawns", "loot", "keys", "triggers"):
                 gameplay[key] = [item for item in gameplay[key] if item["floor"] == floor]
@@ -331,7 +333,7 @@ class OBJECT_OT_ExportGamePackage(bpy.types.Operator, ExportHelper):
         with open(json_path, "w", encoding="utf-8") as fh:
             json.dump(package, fh, indent=1)
         if package["gameplay"] and not package["gameplay"]["exit_reachable"]:
-            self.report({'WARNING'}, "Exported, but the exit cannot be walked to: try another seed, or switch Corridor Stairs off.")
+            self.report({'WARNING'}, "Exported, but the exit cannot be walked to: try another seed.")
         self.report({'INFO'}, f"Exported '{glb_path}' and '{json_path}' ({sum(len(f['walk_rects']) for f in package['floors'])} walk rectangles).")
         return {'FINISHED'}
 

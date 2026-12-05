@@ -45,6 +45,23 @@ from .common import (
 #   - Entrance and Exit must be connected by a walkable path (BFS-verified);
 #     if generation leaves them isolated, a corridor is carved as a repair
 #     pass so no locked/unreachable rooms ever ship.
+def can_step(a, b, stairs, holes, landings=()):
+    """Can a character walk between the neighbouring cells a and b of one level? stairs: cell -> (dx, dy) it climbs; holes: cells
+    without a floor; landings: the flat half-height cells of bent stairwells. A stair is a solid block: it is entered at its foot,
+    leads on along its run, and is never crossed sideways. Climbing to the level above is not a step of this kind."""
+    if a in holes or b in holes:
+        return False
+    if a in landings or b in landings:
+        return (a in stairs or a in landings) and (b in stairs or b in landings)
+    for s, other in ((a, b), (b, a)):
+        if s in stairs:
+            dx, dy = stairs[s]
+            back, ahead = (s[0] - dx, s[1] - dy, s[2]), (s[0] + dx, s[1] + dy, s[2])
+            if not (other == back or (other == ahead and other in stairs)):
+                return False
+    return True
+
+
 class WFC_Level_Solver:
     def __init__(
         self, width, length, height, room_count,
@@ -181,6 +198,7 @@ class WFC_Level_Solver:
         # renderer skips these so climbing a stair doesn't dead-end into a
         # solid slab.
         self.floor_openings = set()
+        self.stair_landings = set()
         self.rooms = []  # each: {'x','y','z','w','l','cx','cy'}
         self.room_shapes = {}  # room_index -> 'RECT'/'ROUND', what _carve_room actually carved
         self.ported_rooms = set()  # Round rooms corridors may only enter at the middle of a side (every Round room but Cave chambers)
@@ -781,7 +799,8 @@ class WFC_Level_Solver:
                 else:
                     fits = self._room_fits(x, y, fw, fl, z, margin=margin) and \
                            self._room_fits(x, y, fw, fl, z + 1, margin=margin)
-                if fits:
+                # never over the entrance or the exit: the stairwell's hole or steps would swallow the marker
+                if fits and not any(x <= mx < x + fw and y <= my < y + fl and mz in (z, z + 1) for mx, my, mz in (self.start, self.end)):
                     return x, y, fw, fl, rotation
         return None
 
@@ -1008,6 +1027,7 @@ class WFC_Level_Solver:
             self.stair_segment_index[cx][cy][z] = 0
 
         lx, ly = landing_cell
+        self.stair_landings.add((lx, ly, z))
         self.room_id[lx][ly][z] = -1
         self.cell_z_offset[lx][ly][z] = self.level_height * climb1_len / (climb1_len + climb2_len)
 
@@ -1268,7 +1288,9 @@ class WFC_Level_Solver:
         lines, so it always arrives square on the middle of a side. None when the level has no such room (the plain L corridor then) or no
         route exists. Prefers few turns and keeps off stairs."""
         boxes = [self.rooms[i] for i in self.ported_rooms if i < len(self.rooms) and self.rooms[i]['z'] == z]
-        if not boxes:
+        stairs = self._stair_directions(z)
+        holes = {c for c in self.floor_openings if c[2] == z}
+        if not boxes and not stairs and not holes:
             return None
         inside = {}
         for r in boxes:
@@ -1312,6 +1334,8 @@ class WFC_Level_Solver:
                 nb = (cell[0] + d[0], cell[1] + d[1])
                 if not self.in_bounds(nb[0], nb[1], z) or not passable(cell, nb):
                     continue
+                if not can_step((cell[0], cell[1], z), (nb[0], nb[1], z), stairs, holes, self.stair_landings):
+                    continue
                 step = 1.0 + (1.5 if came is not None and d != came else 0.0)
                 if nb in beside:
                     step += 500.0
@@ -1326,20 +1350,40 @@ class WFC_Level_Solver:
         return None
 
     # -- connectivity (BFS) + repair -------------------------------------------
+    def _stair_directions(self, z):
+        """(x, y, z) -> (dx, dy) for the stair cells of level z."""
+        return {(x, y, z): DIRECTION_FOR_ROTATION.get(self.rotations[x][y][z], (0, 1))
+                for x in range(self.w) for y in range(self.l) if self.grid[x][y][z] == TILE_STAIR}
+
+    def _climbs(self, s):
+        """The cell on the level above that the stair cell s leads to, or None when its run goes on."""
+        x, y, z = s
+        dx, dy = DIRECTION_FOR_ROTATION.get(self.rotations[x][y][z], (0, 1))
+        ax, ay = x + dx, y + dy
+        if not self.in_bounds(ax, ay, z + 1) or self.grid[ax][ay][z] == TILE_STAIR or (ax, ay, z) in self.stair_landings:
+            return None
+        top = (ax, ay, z + 1)
+        return top if self.grid[ax][ay][z + 1] in WALKABLE and top not in self.floor_openings else None
+
     def _neighbors(self, cell):
         x, y, z = cell
-        tid = self.grid[x][y][z]
-        # Horizontal moves onto any walkable tile at the same level.
+        stairs = {}
+        for nx, ny in [(x, y)] + [(x + dx, y + dy) for dx, dy in HORIZONTAL_NEIGHBORS]:
+            if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] == TILE_STAIR:
+                stairs[(nx, ny, z)] = DIRECTION_FOR_ROTATION.get(self.rotations[nx][ny][z], (0, 1))
         for dx, dy in HORIZONTAL_NEIGHBORS:
             nx, ny = x + dx, y + dy
-            if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] in WALKABLE:
+            if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] in WALKABLE \
+                    and can_step(cell, (nx, ny, z), stairs, self.floor_openings, self.stair_landings):
                 yield (nx, ny, z)
-        # A stair's exit vector always goes straight up (adjacency constraint).
-        if tid == TILE_STAIR and self.in_bounds(x, y, z + 1) and self.grid[x][y][z + 1] in WALKABLE:
-            yield (x, y, z + 1)
-        # Symmetric: standing on the floor tile a stair below feeds into.
-        if self.in_bounds(x, y, z - 1) and self.grid[x][y][z - 1] == TILE_STAIR:
-            yield (x, y, z - 1)
+        if cell in stairs:                                  # up from the last stair of a run
+            top = self._climbs(cell)
+            if top is not None:
+                yield top
+        for dx, dy in HORIZONTAL_NEIGHBORS:                 # and back down to it
+            below = (x + dx, y + dy, z - 1)
+            if self.in_bounds(*below) and self.grid[below[0]][below[1]][below[2]] == TILE_STAIR and self._climbs(below) == cell:
+                yield below
 
     def _bfs_reachable(self, start, goal):
         if self.grid[start[0]][start[1]][start[2]] not in WALKABLE:
@@ -1381,6 +1425,10 @@ class WFC_Level_Solver:
                 lower_room, upper_room = self._carve_stair_room(px, py, fw, fl, rotation, z)
                 self._carve_corridor(x, y, lower_room['cx'], lower_room['cy'], z)
                 x, y = upper_room['cx'], upper_room['cy']
+                others = [r for r in self._rooms_by_level.get(next_z, []) if r is not upper_room]
+                if others:                       # join the new landing to the rest of that floor, not a pocket of its own
+                    near = min(others, key=lambda r: self._manhattan(r, upper_room))
+                    self._connect_room_to_point(near['cx'], near['cy'], x, y, next_z)
             else:
                 # Absolute last resort: a single steep tile with no
                 # enclosing room, guaranteeing a path exists even if there's
@@ -1411,7 +1459,8 @@ class WFC_Level_Solver:
                     for nx, ny in ring:
                         near_round = any(r['z'] in (z, next_z) and r['x'] - 1 <= nx <= r['x'] + r['w'] and r['y'] - 1 <= ny <= r['y'] + r['l']
                                          for r in (self.rooms[i] for i in self.ported_rooms))     # never up into (or against) a Round room
-                        if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] == TILE_AIR and not near_round:
+                        marker = (nx, ny) in (self.start[:2], self.end[:2])
+                        if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] == TILE_AIR and not near_round and not marker:
                             tx, ty = nx, ny
                             found = True
                             break
