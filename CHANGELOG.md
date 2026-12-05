@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Godot addon** (`godot/addons/gla_import`): a game package becomes a scene with collision, a baked navmesh, markers, locked doors and lights; helpers for exported vehicles and characters.
 - **Animations mode**: tidies your own downloads (zips and FBX), lists what a clip set still misses (Shooter, RTS infantry, or your `clips.json`) and builds one GLB library, optionally with walk and run in place. No animation files are included. **Everything** builds one library per pack; files without an animation are skipped and listed.
 - **Models mode, items**: five weapons with grip origin and muzzle marker, six pickups, one-click "into the hand" of a generated character.
 - **Models mode, vehicles**: tank, armoured carrier, jeep, truck and artillery with turret, barrel and wheels as separate pivoted parts, mirrored paint, a separate team-colour material, own parts, GLB export.

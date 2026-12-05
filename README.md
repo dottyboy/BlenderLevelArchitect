@@ -110,6 +110,8 @@ The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 
 ### In a game
 
+A [Godot addon](godot/README.md) imports a package as a scene with collision and a navmesh.
+
 **Export Game Package** writes the level and what a game needs to know about it, including a `gameplay` block with spawns,
 loot, triggers and locked rooms whose keys can always be reached. `examples/godot_dungeon_demo` plays such a package with
 Godot's own physics:

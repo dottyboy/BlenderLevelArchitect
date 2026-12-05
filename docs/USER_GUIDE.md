@@ -444,6 +444,10 @@ step boxes rise 0.5 m or more, higher than usual controllers climb. `examples/go
 The package only describes these: your game places the doors, keys, loot and enemies. **Locked rooms** is an upper limit; a
 level with no suitable room gets fewer. In per-floor packages each file lists what is on its floor.
 
+### Godot addon
+
+[godot/](../godot/README.md) holds an addon that turns a game package into a scene: collision, a baked navmesh, spawn, exit, enemy, loot and key markers, locked doors and torch lights; plus helpers for the models of **Models** mode. Copy `godot/addons/gla_import` into your project and follow its README.
+
 ### Playing a package in Godot
 
 `examples/godot_dungeon_demo` loads a package with collision, doors, keys, loot, enemies and the exit. In the repo folder:
