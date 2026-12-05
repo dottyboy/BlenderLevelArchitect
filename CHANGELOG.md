@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Animations mode**: tidies your own downloads (zips and FBX), lists what a clip set still misses (Shooter, RTS infantry, or your `clips.json`) and builds one GLB library, optionally with walk and run in place. No animation files are included.
+
 ## 0.67.0 — work modes, game-ready export, gameplay data, reachable upper floors
 
 - **Godot dungeon demo** (`examples/godot_dungeon_demo`): loads a game package with its collision, locked doors, keys, loot, enemies and exit. **Export Game Package** has a new *Godot collision* option.

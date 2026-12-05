@@ -39,6 +39,7 @@ the single file it was split from. A module imports only from modules listed abo
 | `export.py` | Game and castle package export. |
 | `ui.py` | UI helpers, property groups and panels. |
 | `game_ready.py` | Game-ready export: LODs and collision meshes. |
+| `animations.py` | Animation library from the user's own downloads (no files shipped). |
 | `modes.py` | Work modes, the Level Architect workspace and the world generator panel. |
 | `__init__.py` | `bl_info`, `register()` / `unregister()`; re-exports every name. |
 

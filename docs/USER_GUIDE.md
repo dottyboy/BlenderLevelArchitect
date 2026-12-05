@@ -452,6 +452,20 @@ godot --path examples/godot_dungeon_demo
 
 ---
 
+## Animations
+
+**Animations** mode turns clips you downloaded yourself into one GLB library for the game. The add-on ships **no** animation files and downloads nothing.
+
+1. Make a folder for your animations, outside any repository you share, and pick it as **Folder**.
+2. Choose a **Clip set** (Shooter, RTS infantry) and press **Check Downloads**. The first time this creates `downloads/`; the report `NEEDED_<set>.md` lists what is missing and what to search for.
+3. Download the clips from [mixamo.com](https://www.mixamo.com) with your own account (*FBX Binary*, *Without Skin*, 30 fps) and put the zips or `.fbx` files into `downloads/`. Press **Check Downloads** again.
+4. Pick a character `.fbx` as **Skeleton** and press **Build Animation Library**. The result is `library/<set>.glb`, one animation per clip, named as in the set.
+
+`clean/` is rebuilt from `downloads/` every time, so edit copies elsewhere. **Walk and run in place** removes the travel from walk, run and sprint clips. Own sets go into `clips.json` in the folder:
+`{"SHOOTER": [["wave", ["loose/waving", "waving"], "Waving"]]}` (clip name, accepted `group/file` or file names, search hint); such an entry replaces the whole built-in set.
+
+Check the licence of whatever you download. Mixamo clips may be used in a game, but not passed on as files.
+
 ## Tips
 
 * **Reproduce a bug:** *Debug: Last Generation Params* > *Copy Parameters* copies every setting behind the last generation.

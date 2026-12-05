@@ -73,7 +73,7 @@ The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 |---|---|
 | **Dungeons and levels** | Rooms, corridors, stairs over several floors and sub-levels. Rectangular, Round, Mixed and Cave rooms, bent stairwells, Corridor Stairs, continuous elevation. Fully seeded and reproducible. |
 | **Masonry** | Brick- and stone-textured walls (procedural normal maps, a few thousand vertices instead of thousands of modelled bricks), stone door frames and framed windows, a different brick colour per room. |
-| **Work modes** | Level, Structures, Plans, World and Export, with an own workspace that lists each mode's actions in order. |
+| **Work modes** | Level, Structures, Plans, World, Export and Animations, with an own workspace that lists each mode's actions in order. |
 | **Towers, castles, ruins** | A round **Tower** (spiral stairs, railing, lanterns, furniture) and a walled **Castle**; one **Ruin** slider breaks them down with jagged tops, breaches and rubble, and doorways stay passable. |
 | **Plans: whole sites** | A site described as nested data — fortress, farm, hamlet, street, district, walled town, huts, terrace city, rock city — in one of **seven style packs** (or a mix), with regular, round or organic shapes, on a **Geometry Nodes terrain** in six biomes. Stored in the .blend and as JSON. |
 | **Buildings from plans** | **Mansion** from a room plan, **Villa** generator (random plans), **Swan castle**, and a **house traced from a picture** of its floor plan (several pictures for several floors). |
@@ -314,6 +314,7 @@ levels above a basement, on stilts, as dwelling or storage — and they can be *
 | **Plans** | Styles, shapes, biomes, adding and building plans, imports |
 | **World** | Size, seed, erosion, rock strata, river meander, monuments; generate and export an island |
 | **Export** | glTF/GLB, collision, game-ready (LOD + collision), game packages and their gameplay settings |
+| **Animations** | Your own downloaded clips (Mixamo or other FBX) checked against a clip list and built into one GLB; no clips are included |
 
 ## Tutorials
 

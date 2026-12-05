@@ -75,6 +75,7 @@ _MODULES = (
     "gameplay",
     "game_ready",
     "export",
+    "animations",
     "ui",
     "modes",
 )
