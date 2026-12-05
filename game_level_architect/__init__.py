@@ -1,4 +1,4 @@
-# Game Level Architect -- procedural game level generator for Blender
+# Game Architect -- procedural levels, worlds, models and animation libraries for games, in Blender
 # Copyright (C) 2026 Ivica Sršan
 #
 # This program is free software: you can redistribute it and/or modify
@@ -16,12 +16,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 bl_info = {
-    "name": "Game Level Architect",
+    "name": "Game Architect",
     "author": "Ivica Sršan",
     "version": (0, 68, 0),
     "blender": (4, 2, 0),
-    "location": "View3D > Sidebar > Level Architect Tab",
-    "description": "Procedural game level generator using Python WFC and automatic Geometry Nodes meshing.",
+    "location": "View3D > Sidebar > Game Architect Tab",
+    "description": "Procedural levels, worlds, characters, vehicles, items and animation libraries for games.",
     "category": "3D View",
     "warning": "Early testing release -- feedback welcome",
     "license": "GPL-3.0-or-later",

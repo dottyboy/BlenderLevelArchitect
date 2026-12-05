@@ -1,5 +1,5 @@
 extends Node3D
-## Plays a Game Level Architect game package (level/demo.glb + level/demo.json). The glb's "-colonly" nodes become static
+## Plays a Game Architect game package (level/demo.glb + level/demo.json). The glb's "-colonly" nodes become static
 ## collision when Godot imports it; the json says where the doors, keys, loot, enemies and exit are.
 ##
 ##   godot --path . --import                      once, and after replacing the level

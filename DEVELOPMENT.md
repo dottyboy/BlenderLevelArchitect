@@ -1,4 +1,4 @@
-# Game Level Architect — Development Notes
+# Game Architect — Development Notes
 
 Internal dev-facing doc: what's built, what's known-broken, what's next. Not for end users
 (see `dist/README.md` for that). Source of truth for the addon's actual behavior is always
@@ -45,7 +45,7 @@ the single file it was split from. A module imports only from modules listed abo
 | `vehicles.py` | Vehicle generator. |
 | `humanoid.py` | Humanoid generator and retargeting. |
 | `animations.py` | Animation library from the user's own downloads (no files shipped). |
-| `modes.py` | Work modes, the Level Architect workspace and the world generator panel. |
+| `modes.py` | Work modes, the Game Architect workspace and the world generator panel. |
 | `__init__.py` | `bl_info`, `register()` / `unregister()`; re-exports every name. |
 
 The ink-style flags (`_ACTIVE_SKIN`, `_INK_PAPER`, `_INK_IMAGES`) live in `styles.py`; other

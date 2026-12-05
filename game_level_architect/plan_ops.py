@@ -251,7 +251,7 @@ def tilemap_game_package(data, glb_name=""):
     props = [{"kind": pr["kind"], "pos": centre([(pr["rect"][0] + pr["rect"][2]) / 2.0, (pr["rect"][1] + pr["rect"][3]) / 2.0]), "tiles": len(pr["tiles"])} for pr in data["props"]]
     return {
         "format": GAME_PACKAGE_FORMAT,
-        "generator": "Game Level Architect " + ".".join(str(v) for v in bl_info["version"]),
+        "generator": "Game Architect " + ".".join(str(v) for v in bl_info["version"]),
         "kind": "tilemap",
         "glb": glb_name,
         "tile_size": tm,
@@ -416,7 +416,7 @@ class OBJECT_OT_ExportWorldChunks(bpy.types.Operator, ExportHelper):
                                "size": (n.get("params") or {}).get("width", 0.0)})
         finally:
             scene.wfc_export_binary = previous
-        manifest = {"format": "gla-world/1", "generator": "Game Level Architect " + ".".join(str(v) for v in bl_info["version"]), "plan": pid,
+        manifest = {"format": "gla-world/1", "generator": "Game Architect " + ".".join(str(v) for v in bl_info["version"]), "plan": pid,
                     "coordinates": "blender: x east, y north (z up), chunk centres in metres", "chunks": chunks}
         with open(stem + ".world.json", "w", encoding="utf-8") as fh:
             json.dump(manifest, fh, indent=1)

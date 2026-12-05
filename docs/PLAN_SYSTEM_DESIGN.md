@@ -2,7 +2,7 @@
 
 *Historical design note for the nested **plans** system. The format as built is in [PLAN_FORMAT.md](PLAN_FORMAT.md); the island **world generator** is described in the [User Guide](USER_GUIDE.md#world-generator).*
 
-Direction: Game Level Architect grows from dungeons/towers/castles into a general generator, scaling from one building to a
+Direction: Game Architect grows from dungeons/towers/castles into a general generator, scaling from one building to a
 city. Not tied to one game. Cultures (style packs) come after the first small result; scope grows step by step.
 
 ## Scope ladder (each rung reuses the one below)
@@ -79,7 +79,7 @@ one (e.g. Egyptian) to learn how general the building plan must be (roof forms, 
 * **Plans live in both places**: inside the .blend (editable, source of truth while editing) and as a `.plan.json` next to it
   (exchange, version control, reuse). See [PLAN_FORMAT.md](PLAN_FORMAT.md).
 * **Terrain is generated with Geometry Nodes**, fed by the terrain plan (heightfield, flatten pads, water, rivers).
-* **Biomes are part of Level Architect**, not a separate add-on: a biome layer of the terrain plan.
-* **BrickSpitter** stays the simpler 3D-platformer / side-scroller generator and is upgraded *from* Level Architect: pieces
+* **Biomes are part of Game Architect**, not a separate add-on: a biome layer of the terrain plan.
+* **BrickSpitter** stays the simpler 3D-platformer / side-scroller generator and is upgraded *from* Game Architect: pieces
   (plan core, terrain, biomes, style packs) are taken over selectively. So the plan core, terrain and biome code is written
   as self-contained sections with no dependence on dungeon-solver internals, to make that extraction cheap.

@@ -360,7 +360,7 @@ def _load_texture_image(filename):
     try:
         return bpy.data.images.load(path, check_existing=True)
     except RuntimeError as exc:
-        print(f"[Level Architect] Could not load texture '{filename}': {exc}")
+        print(f"[Game Architect] Could not load texture '{filename}': {exc}")
         return None
 
 

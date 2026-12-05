@@ -173,7 +173,7 @@ def _build_game_package(scene, blueprint_obj, glb_name="", floor=None):
                 gameplay["player_spawn"] = None
     return {
         "format": GAME_PACKAGE_FORMAT,
-        "generator": "Game Level Architect " + ".".join(str(v) for v in bl_info["version"]),
+        "generator": "Game Architect " + ".".join(str(v) for v in bl_info["version"]),
         "seed": scene.wfc_seed,
         "glb": glb_name,
         "gameplay": gameplay,
@@ -460,7 +460,7 @@ def _build_castle_package(scene, castle_obj, glb_name=""):
     snap = lambda v: round(v / step) * step
     return {
         "format": GAME_PACKAGE_FORMAT,
-        "generator": "Game Level Architect " + ".".join(str(v) for v in bl_info["version"]),
+        "generator": "Game Architect " + ".".join(str(v) for v in bl_info["version"]),
         "kind": "castle",
         "seed": scene.wfc_seed,
         "glb": glb_name,

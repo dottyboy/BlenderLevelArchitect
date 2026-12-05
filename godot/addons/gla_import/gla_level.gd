@@ -1,7 +1,7 @@
 @tool
 class_name GlaLevel
 extends Node3D
-## A level from a Game Level Architect game package. build() makes ordinary nodes, so the scene can be saved and edited:
+## A level from a Game Architect game package. build() makes ordinary nodes, so the scene can be saved and edited:
 ##   Geometry     the glb (its "-colonly" nodes are static collision)
 ##   Navigation   NavigationRegion3D baked from that collision (locked doors are not part of it)
 ##   PlayerSpawn, Exit, Enemies, Loot, Keys, Props   Marker3D nodes; the package's data is in their metadata

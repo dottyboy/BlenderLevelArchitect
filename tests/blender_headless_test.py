@@ -1,4 +1,4 @@
-# Headless Blender verification for Game Level Architect.
+# Headless Blender verification for Game Architect.
 #
 # Runs the addon inside a REAL Blender process -- unlike the stub_bpy mock
 # harness used during normal development (fast, but can't construct or

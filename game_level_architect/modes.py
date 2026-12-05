@@ -1,4 +1,4 @@
-"""Work modes, the Level Architect workspace and the world generator panel."""
+"""Work modes, the Game Architect workspace and the world generator panel."""
 
 import time
 
@@ -17,7 +17,7 @@ from .vehicles import VEHICLE_CLASSES, VEHICLE_PROPS, _draw_vehicles
 from .items import ITEM_CLASSES, ITEM_PROPS, _draw_items
 
 
-WORKSPACE_NAME = "Level Architect"
+WORKSPACE_NAME = "Game Architect"
 
 # (id, name, description, icon, number); the second entry is the sidebar tab the mode opens.
 MODES = (
@@ -88,16 +88,16 @@ def _show_sidebar_tab(name):
             for region in area.regions:
                 if region.type == 'UI':
                     try:
-                        region.active_panel_category = 'Level Architect'
+                        region.active_panel_category = 'Game Architect'
                     except (TypeError, AttributeError):
                         pass                                 # older Blender: the tab is picked by hand
     return None
 
 
 class OBJECT_OT_GLAWorkspace(bpy.types.Operator):
-    """Switches to the Level Architect workspace, creating it from the current one the first time"""
+    """Switches to the Game Architect workspace, creating it from the current one the first time"""
     bl_idname = "object.gla_workspace"
-    bl_label = "Level Architect Workspace"
+    bl_label = "Game Architect Workspace"
 
     def execute(self, context):
         if context.window is None:
@@ -279,12 +279,12 @@ def _draw_actions(layout, scene):
 
 
 class VIEW3D_PT_GLAWorkflow(bpy.types.Panel):
-    """Mode switch and main actions, in the Properties editor of the Level Architect workspace. Blender's Tool tab shows the
+    """Mode switch and main actions, in the Properties editor of the Game Architect workspace. Blender's Tool tab shows the
     3D View's "Tool" category panels, so that is where this one is registered."""
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "Tool"
-    bl_label = "Level Architect"
+    bl_label = "Game Architect"
     bl_order = -1
 
     @classmethod
@@ -301,7 +301,7 @@ class VIEW3D_PT_GLAWorkflow(bpy.types.Panel):
 class VIEW3D_PT_GLAWorld(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = 'Level Architect'
+    bl_category = 'Game Architect'
     bl_label = "World Generator"
     bl_parent_id = "VIEW3D_PT_GameLevelArchitect"
 
@@ -316,7 +316,7 @@ class VIEW3D_PT_GLAWorld(bpy.types.Panel):
 class VIEW3D_PT_GLAAnimations(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = 'Level Architect'
+    bl_category = 'Game Architect'
     bl_label = "Animation Library"
     bl_parent_id = "VIEW3D_PT_GameLevelArchitect"
 
@@ -331,7 +331,7 @@ class VIEW3D_PT_GLAAnimations(bpy.types.Panel):
 class VIEW3D_PT_GLACharacters(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = 'Level Architect'
+    bl_category = 'Game Architect'
     bl_label = "Model Generator"
     bl_parent_id = "VIEW3D_PT_GameLevelArchitect"
 

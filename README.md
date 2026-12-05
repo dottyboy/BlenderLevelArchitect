@@ -1,28 +1,28 @@
-<meta property="og:title" content="Game Level Architect">
-<meta property="og:description" content="Procedural game-level generator for Blender — a WFC-style room/corridor/stair solver with automatic Geometry Nodes + Python mesh generation.">
-<meta property="og:image" content="https://raw.githubusercontent.com/dottyboy/BlenderLevelArchitect/main/screenshot.png">
-<meta property="og:url" content="https://github.com/dottyboy/BlenderLevelArchitect">
+<meta property="og:title" content="Game Architect">
+<meta property="og:description" content="Procedural game content for Blender: levels, worlds, characters, vehicles, items and animation libraries.">
+<meta property="og:image" content="https://raw.githubusercontent.com/dottyboy/GameArchitect/main/screenshot.png">
+<meta property="og:url" content="https://github.com/dottyboy/GameArchitect">
 <meta property="og:type" content="website">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Game Level Architect">
-<meta name="twitter:description" content="Procedural game-level generator for Blender — a WFC-style room/corridor/stair solver with automatic Geometry Nodes + Python mesh generation.">
-<meta name="twitter:image" content="https://raw.githubusercontent.com/dottyboy/BlenderLevelArchitect/main/screenshot.png">
+<meta name="twitter:title" content="Game Architect">
+<meta name="twitter:description" content="Procedural game content for Blender: levels, worlds, characters, vehicles, items and animation libraries.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/dottyboy/GameArchitect/main/screenshot.png">
 
-# Game Level Architect
+# Game Architect
 
-[![License: GPL v3](https://img.shields.io/github/license/dottyboy/BlenderLevelArchitect)](LICENSE)
+[![License: GPL v3](https://img.shields.io/github/license/dottyboy/GameArchitect)](LICENSE)
 [![Blender 4.2+](https://img.shields.io/badge/blender-4.2%20LTS%20%E2%86%92%205.2-orange)](https://www.blender.org/)
-[![Latest release](https://img.shields.io/github/v/release/dottyboy/BlenderLevelArchitect)](https://github.com/dottyboy/BlenderLevelArchitect/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/dottyboy/GameArchitect)](https://github.com/dottyboy/GameArchitect/releases/latest)
 [![Automated checks](https://img.shields.io/badge/automated%20checks-1500%2B-brightgreen)](tests/blender_headless_test.py)
 
-**Generate whole game worlds in Blender — dungeons, castles, villages, hill cities, cities carved into mountains and houses traced from a floor-plan picture.**
+**Make a game's content in Blender — characters, vehicles, items, animation libraries and whole worlds: dungeons, castles, villages, hill cities, cities carved into mountains and houses traced from a floor-plan picture.**
 Everything is procedural, seeded and reproducible, comes with real doors, windows, stairs and furniture, and is **checked to be walkable** before you export it as an engine-ready glTF or game package.
 
 <p align="center"><img src="docs/img/hero_castle.gif" alt="A castle with a different brick tint per tower, turning" width="720"></p>
 
 <p align="center">
-<a href="https://github.com/dottyboy/BlenderLevelArchitect/releases/latest"><b>Download</b></a> ·
+<a href="https://github.com/dottyboy/GameArchitect/releases/latest"><b>Download</b></a> ·
 <a href="#install">Install</a> ·
 <a href="#quick-start">Quick start</a> ·
 <a href="docs/USER_GUIDE.md">User guide</a> ·
@@ -62,11 +62,11 @@ Details: [Animations](docs/USER_GUIDE.md#animations) and [Models](docs/USER_GUID
 
 ## Install
 
-1. Download `game_level_architect.zip` from the [Releases page](https://github.com/dottyboy/BlenderLevelArchitect/releases/latest) (don't unzip it).
-2. In Blender: **Edit > Preferences > Add-ons > Install from Disk…** and pick the zip. Enable **Game Level Architect**.
-3. Open the 3D Viewport sidebar (**N**) and find the **Level Architect** tab. Pick a work mode there, or press **Open Level Architect Workspace**.
+1. Download `game_level_architect.zip` from the [Releases page](https://github.com/dottyboy/GameArchitect/releases/latest) (don't unzip it).
+2. In Blender: **Edit > Preferences > Add-ons > Install from Disk…** and pick the zip. Enable **Game Architect**.
+3. Open the 3D Viewport sidebar (**N**) and find the **Game Architect** tab. Pick a work mode there, or press **Open Game Architect Workspace**.
 
-**Something missing after installing or updating?** If a mode, button or panel is not there, save your work, **close Blender and start it again**: a running Blender can keep the old version loaded. Still missing: check that **Game Level Architect** is enabled under **Edit > Preferences > Add-ons**. The add-on is installed per Blender version, so install it in each one you use.
+**Something missing after installing or updating?** If a mode, button or panel is not there, save your work, **close Blender and start it again**: a running Blender can keep the old version loaded. Still missing: check that **Game Architect** is enabled under **Edit > Preferences > Add-ons**. The add-on is installed per Blender version, so install it in each one you use.
 
 Requires **Blender 4.2 LTS or newer** (tested on 4.2.21, 5.2.2 and 5.3.0). The bundled `Textures/` folder is part of the add-on package.
 
@@ -78,7 +78,7 @@ Requires **Blender 4.2 LTS or newer** (tested on 4.2.21, 5.2.2 and 5.3.0). The b
 4. Mode **Structures** (Tower or Castle) → move the 3D cursor → **Generate**.
 5. Mode **Export** → **Game-Ready (LOD + collision)**, **Export Level** or **Export Game Package**.
 
-<p align="center"><img src="docs/img/work_modes.gif" alt="The Level Architect workspace going through the Level, Structures, Plans and World modes" width="900"></p>
+<p align="center"><img src="docs/img/work_modes.gif" alt="The Game Architect workspace going through the Level, Structures, Plans and World modes" width="900"></p>
 
 **A whole site instead?** Switch to the **Plans** mode, pick a **Style** and **Biome**, choose something from **Add a plan at the 3D cursor** (a village, a terrace city, a rock city, a villa...) and press **Build**.  
 **A character or a vehicle?** Mode **Models** → *Humanoid*, *Vehicle* or *Item* → **Generate**.  
@@ -323,7 +323,7 @@ levels above a basement, on stilts, as dwelling or storage — and they can be *
   keep the way from the gate to the castle free and turn doors toward it.
 * **Blocks**: a road graph (hand-made or generated: grid, organic, ring) with kerbed stone roads and buildings along both sides; a block can
   also be a road between two anchors, e.g. farm gate to castle gate.
-* In Blender: sidebar **Level Architect > Plans** — choose **Style**, **Shape** and **Biome**, open **Add a plan at the 3D cursor** (plans are grouped: buildings, places, cities on hills and in rock, ground), press **Build**.
+* In Blender: sidebar **Game Architect > Plans** — choose **Style**, **Shape** and **Biome**, open **Add a plan at the 3D cursor** (plans are grouped: buildings, places, cities on hills and in rock, ground), press **Build**.
   Full guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md#plans-sites-villages-towns); format: [docs/PLAN_FORMAT.md](docs/PLAN_FORMAT.md);
   original design and roadmap: [docs/PLAN_SYSTEM_DESIGN.md](docs/PLAN_SYSTEM_DESIGN.md).
 

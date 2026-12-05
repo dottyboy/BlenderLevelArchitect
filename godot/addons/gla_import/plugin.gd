@@ -1,8 +1,8 @@
 @tool
 extends EditorPlugin
-## Project > Tools > Import Game Level Architect package...: pick the .json, get <name>.tscn next to it.
+## Project > Tools > Import Game Architect package...: pick the .json, get <name>.tscn next to it.
 
-const MENU := "Import Game Level Architect package..."
+const MENU := "Import Game Architect package..."
 const GlaLevel := preload("gla_level.gd")
 
 var dialog: EditorFileDialog
@@ -28,7 +28,7 @@ func _import(json_path: String) -> void:
 	var out: String = json_path.get_basename() + ".tscn"
 	var error: String = GlaLevel.save_scene(json_path, out)
 	if error:
-		push_error("Game Level Architect: " + error)
+		push_error("Game Architect: " + error)
 		return
 	EditorInterface.get_resource_filesystem().scan()
 	EditorInterface.open_scene_from_path(out)

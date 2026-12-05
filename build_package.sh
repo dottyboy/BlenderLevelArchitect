@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the installable Blender add-on package for Game Level Architect.
+# Builds the installable Blender add-on package for Game Architect.
 #
 # Copies the game_level_architect/ package (modules + Textures/) and LICENSE
 # into dist/, matching what Blender's "Install from Disk" expects, then zips it. Run from anywhere;

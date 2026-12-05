@@ -1,6 +1,6 @@
-# Game Level Architect — User Guide
+# Game Architect — User Guide
 
-The add-on lives in the 3D Viewport sidebar (**N** > **Level Architect**). Its tools are grouped into five **work modes**,
+The add-on lives in the 3D Viewport sidebar (**N** > **Game Architect**). Its tools are grouped into five **work modes**,
 and only the current mode's settings and buttons are shown.
 
 Contents: [Work modes](#work-modes-and-the-workspace) · [Building a level](#building-a-level) ·
@@ -12,7 +12,7 @@ Contents: [Work modes](#work-modes-and-the-workspace) · [Building a level](#bui
 
 See [Install](../README.md#install) for the steps.
 
-**Something missing after installing or updating?** If a mode, button or panel is not there, save your work, **close Blender and start it again**: a running Blender can keep the old version loaded. Still missing: check that **Game Level Architect** is enabled under **Edit > Preferences > Add-ons**. The add-on is installed per Blender version, so install it in each one you use.
+**Something missing after installing or updating?** If a mode, button or panel is not there, save your work, **close Blender and start it again**: a running Blender can keep the old version loaded. Still missing: check that **Game Architect** is enabled under **Edit > Preferences > Add-ons**. The add-on is installed per Blender version, so install it in each one you use.
 
 ## Work modes and the workspace
 
@@ -30,11 +30,11 @@ Switch with the buttons at the top of the sidebar panel or the drop-down in the 
 
 ![Switching work modes](img/work_modes.gif)
 
-**Open Level Architect Workspace** (sidebar, or the icon beside the header drop-down) makes a workspace of that name from the
+**Open Game Architect Workspace** (sidebar, or the icon beside the header drop-down) makes a workspace of that name from the
 current one. Its lower right editor (Properties, Tool tab) holds the mode switch and the mode's main actions in the order
 they are used — in *Level* mode the five steps, with a check mark on those already done — while the sidebar holds the settings.
 
-![The Level Architect workspace in Level mode](img/workspace.png)
+![The Game Architect workspace in Level mode](img/workspace.png)
 
 In *Level* mode, **Presets** set a bundle of settings tuned for a target camera or genre (*Isometric*, *FPS / Immersive-Sim*,
 *Compact Roguelike*, *Megadungeon*); Step 1 still has to be pressed afterwards. **Generate All Steps** runs Step 1–5 with the
@@ -129,7 +129,7 @@ gone. Doorways stay passable. The result is seeded, so a ruin is reproducible.
 ## Plans: sites, villages, towns
 
 *Experimental.* A **plan** describes a whole site as nested data — a fortress with a keep and corner towers, a farm, a hamlet,
-a street, a district, a cluster of huts — and builds it for you. Open **Level Architect > Plans** in the sidebar and choose **Add a plan at the 3D cursor**; the kinds are grouped into buildings, places, cities on hills and in rock, and ground.
+a street, a district, a cluster of huts — and builds it for you. Open **Game Architect > Plans** in the sidebar and choose **Add a plan at the 3D cursor**; the kinds are grouped into buildings, places, cities on hills and in rock, and ground.
 
 1. Pick a **Style** (the look of the buildings), a **Shape** (regular, round or organic outlines and streets) and, for terrain, a **Biome**.
 2. Press one of the buttons — **Tower, Castle, Grounds, Fortress, Farm, Hamlet, Street, Block, House, Chapel, Stable, Hut, Huts, Town, Terrain**.

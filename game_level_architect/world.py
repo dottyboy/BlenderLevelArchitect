@@ -697,7 +697,7 @@ def world_export_chunks(context, w, built, folder):
 
 def world_manifest(w):
     """The JSON description of a generated world (gla-worldgen/1): everything except the big arrays."""
-    return {"format": "gla-worldgen/1", "generator": "Game Level Architect " + ".".join(str(v) for v in bl_info["version"]), "size": w["size"], "res": w["res"],
+    return {"format": "gla-worldgen/1", "generator": "Game Architect " + ".".join(str(v) for v in bl_info["version"]), "size": w["size"], "res": w["res"],
             "seed": w["seed"], "sea_level": 0.0, "coordinates": "x east, y north, z up, metres from the middle of the world", "biomes": list(WG_BIOMES),
             "monuments": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in p.items()} for p in w["monuments"]],
             "roads": [{"from": r["from"], "to": r["to"], "points": [[round(v, 2) for v in q] for q in r["points"]], "bridges": [[round(v, 2) for v in q] for q in r["bridges"]]} for r in w["roads"]]}

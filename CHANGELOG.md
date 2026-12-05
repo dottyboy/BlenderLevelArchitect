@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **New name: Game Architect** (was Game Level Architect): the add-on now does much more than levels. The sidebar tab and workspace are called *Game Architect*; the package name, zip name and operators are unchanged, so installations and .blend files keep working. A workspace called *Level Architect* in an older file stays as it is; open the new one from the sidebar and delete the old.
+
 ## 0.68.0 — animation libraries, characters, vehicles, items, Godot addon
 
 - **Godot addon** (`godot/addons/gla_import`): a game package becomes a scene with collision, a baked navmesh, markers, locked doors and lights; helpers for exported vehicles and characters.

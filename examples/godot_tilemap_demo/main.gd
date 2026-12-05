@@ -1,5 +1,5 @@
 extends Node3D
-## Loads a Game Level Architect tile-map package ("gla-export/1": level/<name>.glb + level/<name>.json) and lets you walk through it with WASD or the arrow
+## Loads a Game Architect tile-map package ("gla-export/1": level/<name>.glb + level/<name>.json) and lets you walk through it with WASD or the arrow
 ## keys. The JSON's walk rectangles are the only ground that can be stood on, so trees, walls, water and props block you without any physics. A level with
 ## two heights has a second floor (a raised platform) that can only be entered over its stairs.
 ##

@@ -44,7 +44,7 @@ def _section(layout, idname, title, icon, default_closed=False):
             header.label(text=title, icon=icon)
             return body
         except TypeError as exc:
-            print(f"[Level Architect] layout.panel() unavailable, using a plain box: {exc}")
+            print(f"[Game Architect] layout.panel() unavailable, using a plain box: {exc}")
     box = layout.box()
     box.label(text=title, icon=icon)
     return box
@@ -63,7 +63,7 @@ def _color_swatch(layout, color_icon):
     try:
         swatch.label(text="", icon=color_icon)
     except TypeError as exc:
-        print(f"[Level Architect] Could not draw color accent '{color_icon}': {exc}")
+        print(f"[Game Architect] Could not draw color accent '{color_icon}': {exc}")
         swatch.label(text="")
 
 
@@ -329,8 +329,8 @@ class OBJECT_OT_GenerateAllSteps(bpy.types.Operator):
 class VIEW3D_PT_GameLevelArchitect(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = 'Level Architect'
-    bl_label = "Procedural Game Architect"
+    bl_category = 'Game Architect'
+    bl_label = "Game Architect"
 
     def draw(self, context):
         scene = context.scene
@@ -340,7 +340,7 @@ class VIEW3D_PT_GameLevelArchitect(bpy.types.Panel):
         modes = layout.grid_flow(row_major=True, columns=3, even_columns=True, even_rows=True, align=True)
         modes.prop(scene, "gla_mode", expand=True)
         if not (context.workspace and context.workspace.get("gla_workspace")):
-            layout.operator("object.gla_workspace", text="Open Level Architect Workspace", icon='WORKSPACE')
+            layout.operator("object.gla_workspace", text="Open Game Architect Workspace", icon='WORKSPACE')
         layout.separator()
         if mode in ('PLANS', 'WORLD', 'ANIM', 'MODELS'):
             return                                           # their sub-panels follow
@@ -785,7 +785,7 @@ class VIEW3D_MT_GLAPlanAdd(bpy.types.Menu):
 class VIEW3D_PT_GLAPlans(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = 'Level Architect'
+    bl_category = 'Game Architect'
     bl_label = "Plans"
     bl_parent_id = "VIEW3D_PT_GameLevelArchitect"
 

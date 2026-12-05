@@ -200,14 +200,14 @@ def _set_prop(node, prop_name, value):
     try:
         setattr(node, prop_name, value)
     except (AttributeError, TypeError) as exc:
-        print(f"[Level Architect] Could not set {node.bl_idname}.{prop_name} = {value!r}: {exc}")
+        print(f"[Game Architect] Could not set {node.bl_idname}.{prop_name} = {value!r}: {exc}")
 
 
 def _set_input(node, socket_name, value):
     try:
         node.inputs[socket_name].default_value = value
     except (KeyError, TypeError, ValueError) as exc:
-        print(f"[Level Architect] Could not set input '{socket_name}' on {node.bl_idname}: {exc}")
+        print(f"[Game Architect] Could not set input '{socket_name}' on {node.bl_idname}: {exc}")
 
 
 def _fine_level_height(scene):

@@ -1,6 +1,6 @@
 class_name GlaModel
 extends RefCounted
-## Helpers for models exported from Game Level Architect's Models mode. All of them face +Z in Godot.
+## Helpers for models exported from Game Architect's Models mode. All of them face +Z in Godot.
 
 const LOOPS: Array[String] = ["idle", "walk", "run", "sprint", "crouch", "aim", "jump_loop", "hang"]
 

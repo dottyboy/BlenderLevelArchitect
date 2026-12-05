@@ -1,6 +1,6 @@
 # Tile map level in Godot
 
-A small Godot 4 project that loads a Game Level Architect **tile-map package** (`level/demo.glb` + `level/demo.json`, format `gla-export/1`)
+A small Godot 4 project that loads a Game Architect **tile-map package** (`level/demo.glb` + `level/demo.json`, format `gla-export/1`)
 and lets you walk through it with WASD or the arrow keys. The JSON's walk rectangles are the only ground you can stand on, so trees,
 walls, water and props block you without any physics.
 

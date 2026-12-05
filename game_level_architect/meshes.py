@@ -2139,6 +2139,6 @@ def _update_debug_snapshot(context, step_label):
     )
     lines = [f"    {name}={_format_debug_param_value(getattr(scene, name))}," for name in names]
     scene.wfc_debug_params = (
-        f"# Level Architect debug snapshot -- captured after '{step_label}'\n"
+        f"# Game Architect debug snapshot -- captured after '{step_label}'\n"
         "dict(\n" + "\n".join(lines) + "\n)"
     )

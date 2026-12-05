@@ -29,7 +29,7 @@ fi
 OUTPUT_DIR="$SCRIPT_DIR/test_blends"
 mkdir -p "$OUTPUT_DIR"
 
-echo "# Game Level Architect -- test .blend files, one per scenario, same seed." > "$OUTPUT_DIR/testfiles.txt"
+echo "# Game Architect -- test .blend files, one per scenario, same seed." > "$OUTPUT_DIR/testfiles.txt"
 echo "# file  [status]  description" >> "$OUTPUT_DIR/testfiles.txt"
 
 for ((i = 0; i < NUM_SCENARIOS; i++)); do
