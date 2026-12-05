@@ -6011,6 +6011,14 @@ check("World strata: layers only lower the land and leave the sea alone", (_hs <
 _we = addon.generate_world(1600.0, 8.0, 5, erosion=0.6, strata=2.0, erosion_iterations=100)
 check("World gen: an eroded world still has level monuments and roads", len(_we["monuments"]) >= 3 and len(_we["roads"]) >= len(_we["monuments"]) - 1
       and all(abs(float(_we["height"][int(round(p_["y"] / 8.0 + (_we["height"].shape[0] - 1) / 2.0)), int(round(p_["x"] / 8.0 + (_we["height"].shape[0] - 1) / 2.0))]) - p_["pad"]) < 0.6 for p_ in _we["monuments"]))
+_hm = addon.wg_height(1600.0, 8.0, 5)
+_hy = addon.wg_hydrology(_hm, 8.0, 0.05)
+_mr, _ma = addon.wg_meander(_hm, _hy, 8.0, 5, 1.0)
+def _n_regions(m_):
+    p_ = _np3.pad(m_, 1)
+    return addon._fp_label(p_, diag=True)[1]
+check("World rivers: meandering moves them, keeps them on land and does not break them apart", not _np3.array_equal(_mr, _hy["river"]) and (_hm[_mr] > 0).all()
+      and _n_regions(_mr) <= _n_regions(_hy["river"]) and _mr.sum() > 0.6 * _hy["river"].sum(), "%d -> %d pieces" % (_n_regions(_hy["river"]), _n_regions(_mr)))
 try:
     addon.generate_world(100.0, 4.0, 1)
     check("World gen: a too small world is refused", False)

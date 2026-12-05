@@ -1,5 +1,5 @@
 """Generate a world and build it in Blender, then render it:
-    blender --factory-startup -b -P tools/render_worldgen.py -- out.png [size=2000] [res=4] [seed=7] [skin=""|ink] [view=aerial|ground] [erosion=0..1] [strata=0..10]"""
+    blender --factory-startup -b -P tools/render_worldgen.py -- out.png [size=2000] [res=4] [seed=7] [skin=""|ink] [view=aerial|ground] [erosion=0..1] [strata=0..10] [meander=0..1]"""
 import importlib.util, math, os, sys
 import bpy
 from mathutils import Vector
@@ -16,7 +16,7 @@ view = args[5] if len(args) > 5 else "aerial"
 sc = bpy.context.scene
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
-w = gla.generate_world(size, res, seed, erosion=float(args[6]) if len(args) > 6 else 0.0, strata=float(args[7]) if len(args) > 7 else 0.0)
+w = gla.generate_world(size, res, seed, erosion=float(args[6]) if len(args) > 6 else 0.0, strata=float(args[7]) if len(args) > 7 else 0.0, meander=float(args[8]) if len(args) > 8 else 0.0)
 built = gla.world_build(bpy.context, w, 64, monuments=True, skin=skin)
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam)
 if view == "ground":                                              # a road-level view of the first monument

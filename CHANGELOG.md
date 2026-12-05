@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Meandering rivers**: `generate_world(..., meander=0..1)` (`--meander=0.8`) bends the world's rivers, more on flat ground, with tributaries staying joined; off by default.
 - **Round rooms rebuilt around their doorways**: round rooms now have odd sides, corridors are routed round them and enter only at the middle of a side (so every doorway is centred and square to the ring), the square floor tiles under them are no longer drawn (a smooth slab is the floor) and nothing is placed flush against them. A given seed with round rooms gives a different layout than before, and a crowded small grid holds slightly fewer of them. Cave chambers are unchanged.
 - **Connecting paths walk round things**: a path between two anchors leaves each one the way it faces and goes round buildings and yards in between (it used to cut straight through a farm whose gate faced away); the Terrain example's farm now faces its village.
 - **Erosion and rock layers in the world generator**: `generate_world(..., erosion=0..1, strata=0..10)` (`tools/generate_world.py --erosion=0.6 --strata=3`). Rain cuts gullies and lays debris down (virtual-pipe hydraulic plus thermal erosion), strata step the land into ledges; both are off by default, so existing seeds give the same worlds. Adapted from [heightmap-level-generator](https://github.com/m-w-marker/heightmap-level-generator) (c) 2026 Michael Marker, MIT.

@@ -18263,10 +18263,43 @@ def wg_roads(h, slope, hydro, res, monuments, seed, ring=True):
     return roads
 
 
-def _wg_maps(h_raw, res, seed, area_km2, dry=None):
+def wg_meander(h, hydro, res, seed, amount=1.0):
+    """Bends the 8-direction rivers: every river point is moved by a smooth noise field (up to ~18 m x `amount`, less on steep ground) and the links are drawn again.
+    One field for all points, so tributaries stay joined. Returns (river mask, acc with the new river cells carrying their stream's drainage)."""
+    import numpy as np
+    n = h.shape[0]
+    cells = max(2, int((n - 1) * res / 70.0))
+    flat = np.clip(1.0 - wg_slope(_wg_blur(h, 4), res) / 0.35, 0.25, 1.0)
+    reach = 18.0 * float(amount) / res * flat
+    dy = (_wg_noise(n, cells, seed + 131) - 0.5) * 2.0 * reach
+    dx = (_wg_noise(n, cells, seed + 137) - 0.5) * 2.0 * reach
+    river, acc = hydro["river"], hydro["acc"].copy()
+    out = np.zeros((n, n), dtype=bool)
+    down = hydro["down"].ravel()
+
+    def moved(i):
+        y, x = divmod(i, n)
+        if h[y, x] <= 0.0:
+            return float(y), float(x)
+        return min(max(y + dy[y, x], 0.0), n - 1.0), min(max(x + dx[y, x], 0.0), n - 1.0)
+    for i in np.nonzero(river.ravel())[0].tolist():
+        j = int(down[i])
+        (y0, x0), (y1, x1) = moved(i), moved(j if j >= 0 else i)
+        steps = int(max(abs(y1 - y0), abs(x1 - x0)) * 2) + 1
+        for k in range(steps + 1):
+            y, x = int(round(y0 + (y1 - y0) * k / steps)), int(round(x0 + (x1 - x0) * k / steps))
+            if h[y, x] > 0.0:
+                out[y, x] = True
+                acc[y, x] = max(acc[y, x], hydro["acc"].ravel()[i])
+    return out, acc
+
+
+def _wg_maps(h_raw, res, seed, area_km2, dry=None, meander=0.0):
     """Everything derived from a raw height field: rivers by flow (cells in `dry` stay river- and lake-free), the river beds cut and the ground smoothed, slope, lakes, distance to water, biomes."""
     import numpy as np
     hydro = wg_hydrology(h_raw, res, area_km2)
+    if meander > 0.0:
+        hydro["river"], hydro["acc"] = wg_meander(h_raw, hydro, res, seed, meander)
     if dry is not None:
         hydro["river"] = hydro["river"] & ~dry
         hydro["lake"] = hydro["lake"] & ~dry
@@ -18346,11 +18379,11 @@ def wg_erode(h, res, strength=0.5, iterations=300, scree=65.0):
     return np.where(land, np.maximum(worn, np.minimum(h, 0.2)), h)
 
 
-def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, area_km2=0.05, erosion=0.0, strata=0.0, erosion_iterations=300):
+def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, area_km2=0.05, erosion=0.0, strata=0.0, erosion_iterations=300, meander=0.0):
     """A whole island as data. size in metres (a square), res = metres per map cell. Returns dict(size, res, seed, height, slope, biome, river, lake, acc, water_dist,
     monuments, roads). Deterministic for a seed. Monuments come first: their sites are chosen on a first pass of the maps, the ground is levelled under each real footprint (`pad`
     height stored on it) in the raw height field, and only then are rivers, lakes, biomes and roads worked out -- so the water flows round the places instead of through them.
-    `strata` (0..10) steps the land into rock layers and `erosion` (0..1) wears it with rain and scree before all of that; both 0 = off (the same world as before)."""
+    `strata` (0..10) steps the land into rock layers and `erosion` (0..1) wears it with rain and scree before all of that and `meander` (0..1) bends the rivers; all 0 = off (the same world as before)."""
     import numpy as np
     if not 400.0 <= size <= 8000.0 or not 1.0 <= res <= 16.0:
         raise PlanError("world size must be 400..8000 m and res 1..16 m")
@@ -18359,7 +18392,7 @@ def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, are
         h_raw = wg_strata(h_raw, res, seed, strata)
     if erosion > 0.0:
         h_raw = wg_erode(h_raw, res, min(erosion, 1.0), erosion_iterations)
-    m1 = _wg_maps(h_raw, res, seed, area_km2)
+    m1 = _wg_maps(h_raw, res, seed, area_km2, meander=meander)
     mons = wg_place_monuments(m1["h"], m1["slope"], m1["biome"], m1["hydro"], m1["water_dist"], res, seed) if monuments else []
     maps = m1
     if mons:
@@ -18371,7 +18404,7 @@ def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, are
             p["pad"] = float(np.median(m1["h"][max(0, gi - r_c):gi + r_c + 1, max(0, gj - r_c):gj + r_c + 1]))
             _wg_flatten(h_raw, res, p["x"], p["y"], p["radius"], p["pad"])
             p["z"] = p["pad"]
-        maps = _wg_maps(h_raw, res, seed, area_km2, dry=_wg_disk_mask(n, res, [(p["x"], p["y"], p["radius"] + 6.0) for p in mons]))
+        maps = _wg_maps(h_raw, res, seed, area_km2, dry=_wg_disk_mask(n, res, [(p["x"], p["y"], p["radius"] + 6.0) for p in mons]), meander=meander)
     h, hydro = maps["h"], maps["hydro"]
     road_list = wg_roads(h, maps["slope"], hydro, res, mons, seed) if roads else []
     return dict(size=float(size), res=float(res), seed=int(seed), height=h, slope=maps["slope"], biome=maps["biome"], river=hydro["river"], lake=hydro["lake"], acc=hydro["acc"],
