@@ -476,7 +476,9 @@ Check the licence of whatever you download. Mixamo clips may be used in a game, 
 * **Animations:** pick a library `.glb` made in Animations mode and press **Add Animations**. Each clip is retargeted onto the character (the extra arms copy the first pair). Add them again after regenerating.
 * **Export Character** writes one GLB with the parts and animations; in Godot the parts hang on the skeleton's bones.
 
-Colours are flat materials; textures are not generated yet. Fingers are not animated.
+**Textures:** with **Texture** on, the character gets one 1024 px atlas and one material, painted from the four colours in a **Pattern** (plain, panels, stripes, camouflage) with a simple face; **Texture seed** varies the wear and blotches. Left and right limbs share their pixels (mirrored), one-sided gear has its own. Paint over it in Blender's Texture Paint; with **Keep painted texture** on, regeneration reuses your painting (every part keeps its cell). Save the image yourself if you want it as a file. Own parts keep their own materials.
+
+Fingers are not animated.
 
 ## Tips
 

@@ -8,10 +8,11 @@ import math
 import os
 
 import bpy
-from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty, StringProperty
 from mathutils import Matrix, Vector
 
 from .animations import _remove_new, _snapshot
+from .model_textures import CAP_STRIP, PATTERN_ITEMS, atlas_material, cell_uv, material_image, paint_atlas
 
 CHARACTER_NAME = "Humanoid"
 _SIDES = (("Left", 1.0), ("Right", -1.0))
@@ -58,8 +59,9 @@ def humanoid_joints(height=1.8, shoulders=1.0, hips=1.0, head=1.0, legs=1.0, arm
 
 
 def _loft(rings, sides=8):
-    """A closed mesh through rings of (centre, u, v): u and v are the half-axes of that cross-section."""
-    verts, faces = [], []
+    """A closed mesh through rings of (centre, u, v): u and v are the half-axes of that cross-section.
+    -> verts, faces, per face its corners' texture coordinates (side unrolled above, the two caps below)."""
+    verts, faces, uvs = [], [], []
     for centre, u, v in rings:
         for k in range(sides):
             a = 2 * math.pi * (k + 0.5) / sides
@@ -68,8 +70,14 @@ def _loft(rings, sides=8):
         for k in range(sides):
             a, b = r * sides + k, r * sides + (k + 1) % sides
             faces.append((a, b, b + sides, a + sides))
+            low, high = (CAP_STRIP + (1 - CAP_STRIP) * i / (len(rings) - 1) for i in (r, r + 1))
+            uvs.append(((k / sides, low), ((k + 1) / sides, low), ((k + 1) / sides, high), (k / sides, high)))
     faces.append(tuple(range(sides - 1, -1, -1)))
     faces.append(tuple(range((len(rings) - 1) * sides, len(rings) * sides)))
+    for u_mid, order in ((0.25, range(sides - 1, -1, -1)), (0.75, range(sides))):
+        radius = CAP_STRIP * 0.45
+        uvs.append(tuple((u_mid + radius * math.cos(2 * math.pi * (k + 0.5) / sides),
+                          CAP_STRIP / 2 + radius * math.sin(2 * math.pi * (k + 0.5) / sides)) for k in order))
     # outward whatever the direction of the axis
     volume = 0.0
     for face in faces:
@@ -77,7 +85,8 @@ def _loft(rings, sides=8):
             volume += verts[face[0]].dot(verts[face[i]].cross(verts[face[i + 1]]))
     if volume < 0:
         faces = [tuple(reversed(f)) for f in faces]
-    return verts, faces
+        uvs = [tuple(reversed(f)) for f in uvs]
+    return verts, faces, uvs
 
 
 def _segment(a, b, profile, flat=1.0, sides=8):
@@ -95,7 +104,7 @@ def _box(centre, size):
 
 
 def humanoid_parts(joints, height, bulk=1.0):
-    """{part bone: (verts, faces, material slot)}: right limbs are the exact mirror of the left ones."""
+    """{part bone: (verts, faces, uvs, material slot)}: right limbs are the exact mirror of the left ones."""
     h, w = height, height * bulk
     J = {k: v[0] for k, v in joints.items()}
     parts = {}
@@ -128,38 +137,39 @@ def humanoid_parts(joints, height, bulk=1.0):
     parts["LeftFoot"] = _loft([((ankle.x, y, z), (rx, 0, 0), (0, 0, rz)) for y, z, rx, rz in (
         (0.025 * h, 0.028 * h, 0.024 * w, 0.028 * h), (-0.02 * h, 0.032 * h, 0.028 * w, 0.032 * h), (toe.y, 0.016 * h, 0.026 * w, 0.016 * h))]) + ('primary',)
     for key in [k for k in parts if k.startswith("Left")]:
-        verts, faces, slot = parts[key]
-        parts["Right" + key[4:]] = ([Vector((-v.x, v.y, v.z)) for v in verts], [tuple(reversed(f)) for f in faces], slot)
+        verts, faces, uvs, slot = parts[key]
+        parts["Right" + key[4:]] = ([Vector((-v.x, v.y, v.z)) for v in verts], [tuple(reversed(f)) for f in faces],
+                                    [tuple(reversed(f)) for f in uvs], slot)
     return parts
 
 
 def humanoid_addons(joints, height, chosen, side):
-    """{name: (bone, verts, faces, material slot)}: gear on one side only (or on the back / head)."""
+    """{name: (bone, verts, faces, uvs, material slot)}: gear on one side only (or on the back / head)."""
     h = height
     s = 1.0 if side == 'LEFT' else -1.0
     name = "Left" if side == 'LEFT' else "Right"
     out = {}
     if 'SHOULDER_PAD' in chosen:
         top = joints[name + "Arm"][0] + Vector((s * 0.015 * h, 0, 0.012 * h))
-        verts, faces = _loft([(top + Vector((0, 0, dz * h)), Vector((r * h, 0, 0)), Vector((0, r * h * 1.15, 0)))
+        verts, faces, uvs = _loft([(top + Vector((0, 0, dz * h)), Vector((r * h, 0, 0)), Vector((0, r * h * 1.15, 0)))
                               for dz, r in ((-0.012, 0.055), (0.02, 0.048), (0.04, 0.022))], 10)
-        out["ShoulderPad"] = (name + "Arm", verts, faces, 'accent')
+        out["ShoulderPad"] = (name + "Arm", verts, faces, uvs, 'accent')
     if 'ARM_GUN' in chosen:
         a, b = joints[name + "ForeArm"][0], joints[name + "Hand"][1]
-        verts, faces = _segment(a.lerp(b, 0.15), b + (b - a).normalized() * 0.08 * h, [(0, 0.036 * h), (0.65, 0.042 * h), (0.7, 0.022 * h), (1, 0.02 * h)])
-        out["ArmGun"] = (name + "ForeArm", verts, faces, 'accent')
+        verts, faces, uvs = _segment(a.lerp(b, 0.15), b + (b - a).normalized() * 0.08 * h, [(0, 0.036 * h), (0.65, 0.042 * h), (0.7, 0.022 * h), (1, 0.02 * h)])
+        out["ArmGun"] = (name + "ForeArm", verts, faces, uvs, 'accent')
     if 'BACKPACK' in chosen:
         chest = joints["Spine1"][0]
-        verts, faces = _box((0, 0.095 * h, chest.z + 0.06 * h), (0.15 * h, 0.07 * h, 0.17 * h))
-        out["Backpack"] = ("Spine2", verts, faces, 'accent')
+        verts, faces, uvs = _box((0, 0.095 * h, chest.z + 0.06 * h), (0.15 * h, 0.07 * h, 0.17 * h))
+        out["Backpack"] = ("Spine2", verts, faces, uvs, 'accent')
     if 'ANTENNA' in chosen:
         base = joints["Head"][0] + Vector((s * 0.05 * h, 0.01 * h, 0.07 * h))
-        verts, faces = _segment(base, base + Vector((s * 0.02 * h, 0.03 * h, 0.14 * h)), [(0, 0.006 * h), (1, 0.002 * h)], 1.0, 6)
-        out["Antenna"] = ("Head", verts, faces, 'accent')
+        verts, faces, uvs = _segment(base, base + Vector((s * 0.02 * h, 0.03 * h, 0.14 * h)), [(0, 0.006 * h), (1, 0.002 * h)], 1.0, 6)
+        out["Antenna"] = ("Head", verts, faces, uvs, 'accent')
     if 'HOLSTER' in chosen:
         hip = joints[name + "UpLeg"][0]
-        verts, faces = _box((hip.x + s * 0.055 * h, 0, hip.z - 0.08 * h), (0.03 * h, 0.045 * h, 0.11 * h))
-        out["Holster"] = (name + "UpLeg", verts, faces, 'accent')
+        verts, faces, uvs = _box((hip.x + s * 0.055 * h, 0, hip.z - 0.08 * h), (0.03 * h, 0.045 * h, 0.11 * h))
+        out["Holster"] = (name + "UpLeg", verts, faces, uvs, 'accent')
     return out
 
 
@@ -192,11 +202,16 @@ def find_character(context):
 
 
 def build_humanoid(context, height=1.8, shoulders=1.0, hips=1.0, head=1.0, legs=1.0, arms=1.0, bulk=1.0, four_arms=False,
-                   addons=(), side='RIGHT', colours=None, location=(0, 0, 0), replace=None):
+                   addons=(), side='RIGHT', colours=None, location=(0, 0, 0), replace=None,
+                   textured=True, pattern='PANELS', seed=0, keep_texture=False):
     """-> the armature. With `replace` (an earlier character) its own parts move over to the new skeleton."""
     colours = colours or {'primary': (0.08, 0.16, 0.35), 'secondary': (0.05, 0.05, 0.07), 'skin': (0.55, 0.33, 0.22), 'accent': (0.8, 0.45, 0.03)}
     own = []
+    kept = None
     if replace is not None:
+        if keep_texture:
+            kept = next((bpy.data.materials.get(c.data.materials[0].name) for c in replace.children
+                         if not c.get("gla_own") and c.data.materials and material_image(c.data.materials[0])), None)
         location = replace.location.copy()
         replace.data.pose_position = 'REST'
         context.view_layer.update()
@@ -238,10 +253,22 @@ def build_humanoid(context, height=1.8, shoulders=1.0, hips=1.0, head=1.0, legs=
     bpy.ops.object.mode_set(mode='OBJECT')
     rig.show_in_front = False
 
-    def add(part, bone_name, verts, faces, slot):
+    parts = humanoid_parts(joints, height, bulk)
+    gear = humanoid_addons(joints, height, set(addons), side)
+    material = kept
+    if textured and material is None:
+        slots = {part: data[-1] for part, data in parts.items()}
+        slots.update({part: data[-1] for part, data in gear.items()})
+        material = atlas_material("GLA_" + rig.name, paint_atlas(slots, colours, pattern, seed))
+
+    def add(part, bone_name, verts, faces, uvs, slot):
         mesh = bpy.data.meshes.new(part)
         mesh.from_pydata([tuple(v) for v in verts], [], faces)
-        mesh.materials.append(_flat_material("GLA_Humanoid_" + slot, colours[slot]))
+        layer = mesh.uv_layers.new(name="UVMap")
+        for polygon, corners in zip(mesh.polygons, uvs):
+            for loop, (u, v) in zip(polygon.loop_indices, corners):
+                layer.data[loop].uv = cell_uv(part, u, v)
+        mesh.materials.append(material if material is not None else _flat_material("GLA_Humanoid_" + slot, colours[slot]))
         mesh.update()
         obj = bpy.data.objects.new(part, mesh)
         obj["gla_part"] = part
@@ -250,16 +277,15 @@ def build_humanoid(context, height=1.8, shoulders=1.0, hips=1.0, head=1.0, legs=
         _attach(obj, rig, bone_name)
 
     taken = {o.get("gla_part") for o, _ in own}
-    parts = humanoid_parts(joints, height, bulk)
-    for part, (verts, faces, slot) in parts.items():
+    for part, (verts, faces, uvs, slot) in parts.items():
         if part not in taken:
-            add(part, "mixamorig:" + part, verts, faces, slot)
+            add(part, "mixamorig:" + part, verts, faces, uvs, slot)
     for part, drop in extra:
-        verts, faces, slot = parts[part]
-        add("Extra" + part, "extra:" + part, [v + drop for v in verts], faces, slot)
-    for part, (bone_name, verts, faces, slot) in humanoid_addons(joints, height, set(addons), side).items():
+        verts, faces, uvs, slot = parts[part]
+        add("Extra" + part, "extra:" + part, [v + drop for v in verts], faces, uvs, slot)
+    for part, (bone_name, verts, faces, uvs, slot) in gear.items():
         if part not in taken:
-            add(part, "mixamorig:" + bone_name, verts, faces, slot)
+            add(part, "mixamorig:" + bone_name, verts, faces, uvs, slot)
     rig.location = location
     context.view_layer.update()
     for obj, local in own:
@@ -440,7 +466,8 @@ class OBJECT_OT_GLACharacter(bpy.types.Operator):
                              head=scene.gla_char_head, legs=scene.gla_char_legs, arms=scene.gla_char_arms, bulk=scene.gla_char_bulk,
                              four_arms=scene.gla_char_four_arms, addons=scene.gla_char_addons, side=scene.gla_char_side,
                              colours={k: tuple(getattr(scene, "gla_char_" + k)) for k in ("primary", "secondary", "skin", "accent")},
-                             location=scene.cursor.location.copy(), replace=old)
+                             location=scene.cursor.location.copy(), replace=old, textured=scene.gla_char_textured,
+                             pattern=scene.gla_char_pattern, seed=scene.gla_char_seed, keep_texture=scene.gla_char_keep_texture)
         for obj in context.view_layer.objects:
             obj.select_set(obj == rig)
         context.view_layer.objects.active = rig
@@ -522,6 +549,13 @@ def _draw_characters(layout, scene):
     row = layout.row(align=True)
     for name in ("primary", "secondary", "skin", "accent"):
         row.prop(scene, "gla_char_" + name, text="")
+    col = layout.column(align=True)
+    col.prop(scene, "gla_char_textured")
+    sub = col.column(align=True)
+    sub.enabled = scene.gla_char_textured
+    sub.prop(scene, "gla_char_pattern", text="Pattern")
+    sub.prop(scene, "gla_char_seed", text="Seed")
+    sub.prop(scene, "gla_char_keep_texture")
     big = layout.row()
     big.scale_y = 1.4
     big.operator("object.gla_character", icon='OUTLINER_OB_ARMATURE')
@@ -558,6 +592,11 @@ HUMANOID_PROPS = {
     "gla_char_secondary": _colour("Trousers", (0.05, 0.05, 0.07)),
     "gla_char_skin": _colour("Skin", (0.55, 0.33, 0.22)),
     "gla_char_accent": _colour("Gear", (0.8, 0.45, 0.03)),
+    "gla_char_textured": lambda: BoolProperty(name="Texture", default=True, description="Paint a texture atlas instead of flat colours"),
+    "gla_char_pattern": lambda: EnumProperty(name="Pattern", items=PATTERN_ITEMS, default='PANELS'),
+    "gla_char_seed": lambda: IntProperty(name="Texture seed", default=0, min=0),
+    "gla_char_keep_texture": lambda: BoolProperty(name="Keep painted texture", default=False,
+                                                  description="Regenerating reuses the character's texture instead of painting a new one"),
     "gla_char_part": lambda: EnumProperty(name="Part", items=[(p, p, "") for p in _PART_BONES], default="Head"),
     "gla_char_library": lambda: StringProperty(name="Animation library", subtype='FILE_PATH'),
 }

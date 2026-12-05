@@ -110,3 +110,45 @@ scene.gla_mode = 'LEVEL'
 __import__("shutil").rmtree(_hu_dir)
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
+
+# textures: one atlas per model, mirrored limbs share it, gear has its own cells
+_hu = addon.build_humanoid(bpy.context, addons={'SHOULDER_PAD'}, four_arms=True, pattern='STRIPES', seed=3)
+_hp = _hu_parts(_hu)
+_mats = {o.data.materials[0] for o in _hu.children}
+_img = addon.material_image(next(iter(_mats)))
+check("Textures: one material with a packed atlas", len(_mats) == 1 and _img is not None and _img.packed_file is not None and tuple(_img.size) == (1024, 1024))
+
+
+def _hu_uvs(part):
+    return sorted((round(d.uv.x, 5), round(d.uv.y, 5)) for d in _hp[part].data.uv_layers[0].data)
+
+
+check("Textures: left, right and extra arms share their pixels", _hu_uvs("LeftArm") == _hu_uvs("RightArm") == _hu_uvs("ExtraLeftArm"))
+_boxes = {}
+for _p, _o in _hp.items():
+    _u = [d.uv for d in _o.data.uv_layers[0].data]
+    _boxes[addon.cell_name(_p)] = (min(v.x for v in _u), min(v.y for v in _u), max(v.x for v in _u), max(v.y for v in _u))
+_clash = [(a, b) for a in _boxes for b in _boxes if a < b and _boxes[a][0] < _boxes[b][2] and _boxes[b][0] < _boxes[a][2]
+          and _boxes[a][1] < _boxes[b][3] and _boxes[b][1] < _boxes[a][3]]
+check("Textures: every part has its own cell inside the atlas", not _clash and all(0 <= v <= 1 for b in _boxes.values() for v in b), str(_clash))
+_cols = {k: (0.2, 0.2, 0.2) for k in ('primary', 'secondary', 'skin', 'accent')}
+_pa = addon.paint_atlas({"LeftArm": 'primary'}, _cols, 'CAMO', 5, 256)
+check("Textures: the same seed paints the same, another seed differently",
+      (_pa == addon.paint_atlas({"LeftArm": 'primary'}, _cols, 'CAMO', 5, 256)).all()
+      and (_pa != addon.paint_atlas({"LeftArm": 'primary'}, _cols, 'CAMO', 6, 256)).any())
+_img.pixels[0:4] = (1.0, 0.0, 1.0, 1.0)                       # the user paints
+_name = _img.name
+_hu = addon.build_humanoid(bpy.context, bulk=1.3, replace=_hu, keep_texture=True)
+_img2 = addon.material_image(_hu.children[0].data.materials[0])
+check("Textures: a painted texture is kept when regenerating", _img2.name == _name and tuple(_img2.pixels[0:3]) == (1.0, 0.0, 1.0))
+_out_dir = tempfile.mkdtemp()
+addon.export_humanoid(bpy.context, _hu, os.path.join(_out_dir, "t.glb"))
+with open(os.path.join(_out_dir, "t.glb"), "rb") as _f:
+    _glb = _f.read()
+_gltf = json.loads(_glb[20:20 + int.from_bytes(_glb[12:16], "little")])
+check("Textures: the GLB carries the atlas once", len(_gltf.get("images", [])) == 1, str(len(_gltf.get("images", []))))
+_hu = addon.build_humanoid(bpy.context, replace=_hu, textured=False)
+check("Textures: can be switched off for flat colours", all(addon.material_image(o.data.materials[0]) is None for o in _hu.children))
+__import__("shutil").rmtree(_out_dir)
+for o in list(bpy.data.objects):
+    bpy.data.objects.remove(o)
