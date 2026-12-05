@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Animations mode**: tidies your own downloads (zips and FBX), lists what a clip set still misses (Shooter, RTS infantry, or your `clips.json`) and builds one GLB library, optionally with walk and run in place. No animation files are included.
+- **Characters mode**: humanoid generator with a Mixamo-named skeleton, rigid parts (mirrored limbs, one-sided gear, optional four arms), own parts that survive regeneration, animations retargeted from a library, GLB export.
 
 ## 0.67.0 — work modes, game-ready export, gameplay data, reachable upper floors
 

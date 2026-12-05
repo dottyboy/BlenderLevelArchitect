@@ -466,6 +466,18 @@ godot --path examples/godot_dungeon_demo
 
 Check the licence of whatever you download. Mixamo clips may be used in a game, but not passed on as files.
 
+## Characters
+
+**Characters** mode generates a humanoid: a skeleton with Mixamo bone names in T-pose and a rigid part on every bone, like an action figure. Nothing is skinned.
+
+* Set height, bulk, shoulders, hips, head, legs and arms, optionally **Four arms**, and press **Generate Humanoid**. With a character selected the same button rebuilds it with the new settings.
+* Left and right limbs mirror each other. **Gear** (shoulder pad, arm gun, backpack, antenna, holster) goes on the chosen side; backpack sits on the back.
+* **Own parts:** model a mesh in place, select it, choose the **Part** and press **Use Selected as Part**. It replaces the generated part and survives regeneration. It keeps its size and position relative to the character, so adjust it after large proportion changes.
+* **Animations:** pick a library `.glb` made in Animations mode and press **Add Animations**. Each clip is retargeted onto the character (the extra arms copy the first pair). Add them again after regenerating.
+* **Export Character** writes one GLB with the parts and animations; in Godot the parts hang on the skeleton's bones.
+
+Colours are flat materials; textures are not generated yet. Fingers are not animated.
+
 ## Tips
 
 * **Reproduce a bug:** *Debug: Last Generation Params* > *Copy Parameters* copies every setting behind the last generation.

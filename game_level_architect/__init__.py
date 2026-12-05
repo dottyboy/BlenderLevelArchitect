@@ -76,6 +76,7 @@ _MODULES = (
     "game_ready",
     "export",
     "animations",
+    "humanoid",
     "ui",
     "modes",
 )

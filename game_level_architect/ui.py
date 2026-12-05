@@ -342,7 +342,7 @@ class VIEW3D_PT_GameLevelArchitect(bpy.types.Panel):
         if not (context.workspace and context.workspace.get("gla_workspace")):
             layout.operator("object.gla_workspace", text="Open Level Architect Workspace", icon='WORKSPACE')
         layout.separator()
-        if mode in ('PLANS', 'WORLD', 'ANIM'):
+        if mode in ('PLANS', 'WORLD', 'ANIM', 'MODELS'):
             return                                           # their sub-panels follow
 
         if mode == 'LEVEL':
