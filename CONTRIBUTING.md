@@ -27,7 +27,7 @@ This project has two layers of testing, and both matter for different reasons:
    (hundreds of seeded trials in seconds) — use this for iterating on solver/connectivity/mesh-math
    logic.
 2. **Real Blender (`./run_blender_tests.sh [path-to-blender]`)** — runs
-   `tests/blender_headless_test.py` inside an actual headless Blender process. This is the only
+   `tests/blender_headless_test.py` (checks in `tests/suite/`) inside an actual headless Blender process. This is the only
    check that evaluates the Geometry Nodes graph and real mesh/UV/material data — **required**
    before any change touching the GN graph, a live GN modifier interaction, or wall/stair/door/
    prop mesh-building code (vertex winding, face construction, etc.). It's caught real,
