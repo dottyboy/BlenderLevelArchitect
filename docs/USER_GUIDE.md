@@ -53,6 +53,10 @@ seed and settings give the same data. Positions use the package's engine coordin
 | `keys` | One per lock (`opens` = lock id), placed so it can be reached |
 | `triggers` | `enter_room` with the room's cells, and `level_exit` |
 
+For physics-based characters tick **Godot collision** in the export dialog and set the stair **Mesh Style** to *Ramp*: the
+step boxes rise 0.5 m or more, higher than usual controllers climb. If the export warns that the exit cannot be walked to,
+try another seed or switch **Corridor Stairs** off. `examples/godot_dungeon_demo` plays such a package.
+
 The package only describes these: your game places the doors, keys, loot and enemies. **Locked rooms** is an upper limit; a
 level with no suitable room gets fewer. In per-floor packages each file lists what is on its floor.
 

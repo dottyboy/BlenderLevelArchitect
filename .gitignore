@@ -38,3 +38,4 @@ Thumbs.db
 
 # Godot import cache of the demo project
 /examples/godot_tilemap_demo/.godot/
+/examples/godot_dungeon_demo/.godot/

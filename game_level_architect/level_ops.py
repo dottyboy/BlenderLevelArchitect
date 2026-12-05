@@ -612,10 +612,13 @@ class OBJECT_OT_GenerateLevelProps(bpy.types.Operator):
         level_height = _fine_level_height(scene)
 
         walkable_cells, extra = _read_blueprint_points(
-            blueprint_obj, tile_size, level_height, ("room_id", "z_offset")
+            blueprint_obj, tile_size, level_height, ("room_id", "z_offset", "tile_id", "floor_opening")
         )
         room_ids = extra["room_id"]
         z_offsets = extra["z_offset"]
+        # a stair cell and the hole above it have no floor for decoration to stand on
+        stair_cells = {c for c, tile in extra.get("tile_id", {}).items() if tile == TILE_STAIR}
+        no_decoration = stair_cells | {c for c, is_hole in extra.get("floor_opening", {}).items() if is_hole}
 
         if not walkable_cells:
             self.report({'WARNING'}, "No walkable tiles found in the blueprint.")
@@ -767,7 +770,7 @@ class OBJECT_OT_GenerateLevelProps(bpy.types.Operator):
                     if nb in walkable_cells and room_ids.get(nb, -1) != rid:
                         thresholds.add((xi, yi, zi))
                         break
-            candidates = [c for c in cells if c not in thresholds]
+            candidates = [c for c in cells if c not in thresholds and c not in no_decoration]
             if not candidates:
                 continue
             prop_count = min(len(candidates), round(len(candidates) * scene.wfc_prop_chance))

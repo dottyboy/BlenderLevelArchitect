@@ -22,6 +22,7 @@ from .blueprint import _gltf_export_targets, _run_gltf_export
 from .structures import _keep_hall_layout
 from .plan_ops import GAME_PACKAGE_FORMAT, _merge_cells_to_rects
 from .gameplay import build_gameplay
+from .game_ready import game_ready_export
 
 
 def _to_engine(x, y, z):
@@ -69,6 +70,20 @@ def _stair_links(walkable, extra, ts, fine_h):
                       "up": {"trigger": _to_engine(x * ts, y * ts, z * fine_h), "arrive": _to_engine(top[0] * ts, top[1] * ts, (z + 1) * fine_h)},
                       "down": {"trigger": _to_engine(x * ts, y * ts, (z + 1) * fine_h), "arrive": _to_engine(bottom[0] * ts, bottom[1] * ts, z * fine_h)}})
     return links
+
+
+def _holes(scene, blueprint_obj):
+    """Cells above stairwells that have no floor."""
+    if blueprint_obj is not None and blueprint_obj.data.attributes.get("floor_opening") is not None:
+        _, extra = _read_blueprint_points(blueprint_obj, scene.wfc_tile_size, _fine_level_height(scene), ("floor_opening",))
+        return {c for c, is_hole in extra["floor_opening"].items() if is_hole}
+    return {tuple(c) for c in json.loads(scene["gla_package_cache"]).get("holes", [])}
+
+
+def _prop_cells():
+    """Positions of the placed decoration props (Blender world coordinates)."""
+    deco = bpy.data.objects.get(PROPS_DECORATION_OBJECT_NAME)
+    return [p[:3] for p in json.loads(deco["gla_props"])] if deco is not None and deco.get("gla_props") else []
 
 
 def _build_game_package(scene, blueprint_obj, glb_name="", floor=None):
@@ -145,8 +160,9 @@ def _build_game_package(scene, blueprint_obj, glb_name="", floor=None):
         def spot(c):
             return _to_engine(c[0] * ts, c[1] * ts, c[2] * fine_h + extra.get("z_offset", {}).get(c, 0.0) - (floor or 0) * fine_h)
         ends = [next((c for c in sorted(walkable) if tile_ids.get(c) == tile), None) for tile in (TILE_ENTRANCE, TILE_EXIT)]
+        taken = {(int(round(p_[0] / ts)), int(round(p_[1] / ts)), int(round(p_[2] / fine_h))) for p_ in _prop_cells()}
         gameplay = build_gameplay(walkable, room_meta, links_all, ends[0], ends[1], scene.wfc_seed, spot,
-                                  scene.gla_enemy_density, scene.gla_loot_chance, scene.gla_locked_rooms)
+                                  scene.gla_enemy_density, scene.gla_loot_chance, scene.gla_locked_rooms, taken, _holes(scene, blueprint_obj))
         if gameplay is not None and floor is not None:       # the level is solved as a whole, each file lists its own floor
             for key in ("enemy_spawns", "loot", "keys", "triggers"):
                 gameplay[key] = [item for item in gameplay[key] if item["floor"] == floor]
@@ -189,6 +205,10 @@ class OBJECT_OT_ExportGamePackage(bpy.types.Operator, ExportHelper):
 
     filename_ext = ".glb"
     filter_glob: StringProperty(default="*.glb", options={'HIDDEN'})
+    collision: BoolProperty(
+        name="Godot collision", default=False,
+        description="Add simplified collision meshes (-colonly nodes) to the glb; Godot makes static bodies of them on import. "
+                    "Single package only")
     per_floor: BoolProperty(
         name="One package per floor", default=False,
         description="Write <name>_f0.glb/.json, <name>_f1.glb/.json ... one self-contained package per floor, linked "
@@ -300,13 +320,18 @@ class OBJECT_OT_ExportGamePackage(bpy.types.Operator, ExportHelper):
         scene_binary = scene.wfc_export_binary
         scene.wfc_export_binary = True  # the package always references one self-contained .glb
         try:
-            _run_gltf_export(context, glb_path, targets, False)
+            if self.collision:
+                game_ready_export(context, glb_path, targets, 'GODOT', 0, False)
+            else:
+                _run_gltf_export(context, glb_path, targets, False)
         finally:
             scene.wfc_export_binary = scene_binary
         package = _build_game_package(scene, blueprint_obj, os.path.basename(glb_path))
         json_path = stem + ".json"
         with open(json_path, "w", encoding="utf-8") as fh:
             json.dump(package, fh, indent=1)
+        if package["gameplay"] and not package["gameplay"]["exit_reachable"]:
+            self.report({'WARNING'}, "Exported, but the exit cannot be walked to: try another seed, or switch Corridor Stairs off.")
         self.report({'INFO'}, f"Exported '{glb_path}' and '{json_path}' ({sum(len(f['walk_rects']) for f in package['floors'])} walk rectangles).")
         return {'FINISHED'}
 

@@ -20,27 +20,36 @@ def _is_port(room, inside, outside):
     return inside[0] == room["x"] + room["w"] // 2
 
 
-def passage_graph(walkable, rooms, stair_links):
-    """cell -> set of cells a character can step to."""
+def passage_graph(walkable, rooms, stair_links, holes=()):
+    """cell -> set of cells a character can step to. holes: cells without a floor (the blueprint's floor_opening)."""
     ringed = [(r, _room_cells(r, walkable)) for r in rooms if r.get("shape") == "ROUND" and r.get("ports")]
     graph = {c: set() for c in walkable}
+    stairs = {}                                                 # stair cell -> the way it climbs, in cells
+    for link in stair_links:
+        stairs[(link["cell"][0], link["cell"][1], link["from_z"])] = (link["dir"][0], -link["dir"][1])    # engine direction
+    openings = set(holes)
+
+    def join(a, b):
+        graph[a].add(b)
+        graph[b].add(a)
+
     for c in walkable:
         x, y, z = c
         for n in ((x + 1, y, z), (x, y + 1, z)):
-            if n not in walkable:
+            if n not in walkable or c in stairs or n in stairs or c in openings or n in openings:
                 continue
             if any((c in cells) != (n in cells) and not _is_port(r, c if c in cells else n, n if c in cells else c)
                    for r, cells in ringed):
                 continue
-            graph[c].add(n)
-            graph[n].add(c)
-    for link in stair_links:
-        x, y = link["cell"]
-        dx, dy = link["dir"][0], -link["dir"][1]                # stair links carry the engine direction
-        foot, top = (x, y, link["from_z"]), (x + dx, y + dy, link["to_z"])
-        if foot in graph and top in graph:
-            graph[foot].add(top)
-            graph[top].add(foot)
+            join(c, n)
+    for (x, y, z), (dx, dy) in stairs.items():                  # a stairwell is a solid block: in at the foot, out at the top
+        foot, ahead, top = (x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx, y + dy, z + 1)
+        if foot in walkable and foot not in openings:
+            join((x, y, z), foot)
+        if ahead in stairs:
+            join((x, y, z), ahead)
+        elif top in walkable and top not in openings:
+            join((x, y, z), top)
     return graph
 
 
@@ -98,18 +107,19 @@ def _place_locks(rng, graph, start, goal, room_cells, free, count):
     return locks
 
 
-def build_gameplay(walkable, rooms, stair_links, entrance, exit_cell, seed, pos, enemy_density=0.05, loot_chance=0.5, lock_count=1):
-    """Pure data. walkable: set of (x, y, z) cells; rooms: the blueprint's room records; stair_links: _stair_links(); pos(cell) gives
+def build_gameplay(walkable, rooms, stair_links, entrance, exit_cell, seed, pos, enemy_density=0.05, loot_chance=0.5, lock_count=1,
+                   occupied=(), holes=()):
+    """Pure data. occupied: cells holding furniture, where nothing is put. walkable: set of (x, y, z) cells; rooms: the blueprint's room records; stair_links: _stair_links(); pos(cell) gives
     the engine position. The same seed and settings give the same result. Returns the "gameplay" block of the game package, with
     positions as {"floor", "cell", "pos"}."""
     rng = random.Random(seed * 7919 + 17)
-    graph = passage_graph(walkable, rooms, stair_links)
+    graph = passage_graph(walkable, rooms, stair_links, holes)
     stair_cells = {(l["cell"][0], l["cell"][1], l["from_z"]) for l in stair_links}
     start = entrance if entrance in graph else min(graph, default=None)
     if start is None:
         return None
     depth = _distances(graph, start)
-    free = {c for c in depth if c not in stair_cells and c not in (start, exit_cell)}
+    free = {c for c in depth if c not in stair_cells and c not in (start, exit_cell) and c not in occupied and c not in holes}
     room_cells = [_room_cells(r, walkable) for r in rooms]
     for r, cells in zip(rooms, room_cells):                      # round rooms: the grid's corners lie outside the ring
         if r.get("shape") == "ROUND":

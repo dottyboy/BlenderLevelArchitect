@@ -73,9 +73,9 @@ _MODULES = (
     "plan_build",
     "plan_ops",
     "gameplay",
+    "game_ready",
     "export",
     "ui",
-    "game_ready",
     "modes",
 )
 # Shared state that changes while building: read through the module that owns it, never copied.

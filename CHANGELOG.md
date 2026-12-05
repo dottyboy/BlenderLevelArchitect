@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Godot dungeon demo** (`examples/godot_dungeon_demo`): loads a game package with its collision, locked doors, keys, loot, enemies and exit. **Export Game Package** has a new *Godot collision* option.
+- **Fixed**: decoration no longer lands on stairs or floats over a stairwell (a seed with props gives a slightly different scatter); gameplay data no longer treats stairs and the holes above them as walkable.
+- **Known fault** (since before 0.65): with **Corridor Stairs** on, 27-44 of 100 levels have an upper floor that cannot be reached (1-3 with it off). Export Game Package warns about it.
 - **Gameplay data in the game package**: a `gameplay` block with the player spawn, enemy spawn points, loot, room and exit triggers, and locked rooms with their keys; every key is checked to be reachable. Settings in the Export mode.
 - **Game-ready export** (Export mode): one glTF of everything visible or selected, with LOD copies (`_LOD0/1/2`, 100/50/25 % triangles, meshes of 200+ triangles) and simplified collision meshes (`-colonly` for Godot, or `_col`; doors, torches, grass and water get none). Works on temporary copies, so the scene is unchanged.
 - **Work modes**: a switch in the 3D View header and at the top of the sidebar panel — Level, Structures, Plans, World, Export — shows only that mode's tools.

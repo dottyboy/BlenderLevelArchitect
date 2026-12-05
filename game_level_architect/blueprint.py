@@ -289,11 +289,12 @@ class OBJECT_OT_GenerateGameBlueprint(bpy.types.Operator):
 
         # a copy of what the game package needs, kept on the scene because "Separate by Floor/Room" consumes this object
         _walk_c, _ex_c = _read_blueprint_points(
-            level_obj, scene.wfc_tile_size, _fine_level_height(scene), ("tile_id", "tile_rotation", "room_id", "z_offset"))
+            level_obj, scene.wfc_tile_size, _fine_level_height(scene), ("tile_id", "tile_rotation", "room_id", "z_offset", "floor_opening"))
         scene["gla_package_cache"] = json.dumps({
             "cells": [[c[0], c[1], c[2], _ex_c["tile_id"].get(c, 0), round(_ex_c["tile_rotation"].get(c, 0.0), 4),
                        _ex_c["room_id"].get(c, -1), round(_ex_c["z_offset"].get(c, 0.0), 4)] for c in sorted(_walk_c)],
             "rooms": level_obj["gla_room_meta"],
+            "holes": sorted(list(c) for c, is_hole in _ex_c.get("floor_opening", {}).items() if is_hole),
         })
 
         self.report(
