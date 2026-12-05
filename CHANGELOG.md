@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.67.0 — work modes, game-ready export, gameplay data, reachable upper floors
 
 - **Godot dungeon demo** (`examples/godot_dungeon_demo`): loads a game package with its collision, locked doors, keys, loot, enemies and exit. **Export Game Package** has a new *Godot collision* option.
 - **Fixed**: decoration no longer lands on stairs or floats over a stairwell (a seed with props gives a slightly different scatter); gameplay data no longer treats stairs and the holes above them as walkable.

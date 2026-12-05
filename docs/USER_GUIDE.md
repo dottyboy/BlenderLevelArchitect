@@ -1,63 +1,39 @@
 # Game Level Architect — User Guide
 
-The add-on lives in the 3D Viewport sidebar (**N** > **Level Architect**). The panel is organised into tabs, one per
-job, each with its own settings and its own Generate button, so only one step's settings show at a time. A persistent
-**Debug** section at the bottom holds a *Copy Parameters* button that grabs the exact settings behind the last generation.
+The add-on lives in the 3D Viewport sidebar (**N** > **Level Architect**). Its tools are grouped into five **work modes**,
+and only the current mode's settings and buttons are shown.
 
-**Presets** (above the tab row) set a bundle of settings tuned for a target camera or genre — *Isometric*,
-*FPS / Immersive-Sim*, *Compact Roguelike*, *Megadungeon*. Step 1 still has to be pressed afterwards.
-
-**Generate All Steps** (under the tab row on the Setup, Walls, Stairs & Doors and Props tabs) runs Step 1–5 in one go with the
-current settings. If any step's output already exists it asks first, since regenerating replaces it. A check mark on a Step
-button means its output is already in the file.
-
-Contents: [Building a level](#building-a-level) · [Walls and materials](#walls-and-materials) ·
-[Towers and castles](#towers-and-castles) · [Ruins](#ruins) · [Plans: sites, villages, towns](#plans-sites-villages-towns) ·
+Contents: [Work modes](#work-modes-and-the-workspace) · [Building a level](#building-a-level) ·
+[Walls and materials](#walls-and-materials) · [Towers and castles](#towers-and-castles) · [Ruins](#ruins) ·
+[Plans: sites, villages, towns](#plans-sites-villages-towns) · [World generator](#world-generator) ·
 [Exporting](#exporting) · [Tips](#tips)
-
----
 
 ## Work modes and the workspace
 
-The add-on has five **work modes**: *Level* (dungeons), *Structures* (tower, castle), *Plans* (houses, villages, cities,
-terrain), *World* (islands) and *Export*. Switch with the buttons at the top of the sidebar panel or the drop-down in the 3D
-View header; the sidebar shows only that mode's tools.
+| Mode | What it holds | Sidebar |
+|---|---|---|
+| **Level** | Dungeons and interiors | Presets; tabs *Setup*, *Walls*, *Stairs & Doors*, *Props* |
+| **Structures** | Round tower, walled castle | Their settings and Generate |
+| **Plans** | Houses, villages, cities, terrain, imports | The *Plans* panel |
+| **World** | Whole islands | The *World Generator* panel |
+| **Export** | Everything that leaves Blender | glTF, collision, game-ready, game packages |
 
-**Open Level Architect Workspace** (sidebar, or the icon beside the header drop-down) makes a workspace of that name. Its
-lower right editor (Properties, Tool tab) holds the mode switch and the mode's main actions in order, so the steps are one
-click away while the sidebar holds the settings.
+Switch with the buttons at the top of the sidebar panel or the drop-down in the 3D View header.
 
-## Game-ready export
+![The five work modes](img/work_modes.gif)
 
-In **Export** mode, **Game-Ready (LOD + collision)** writes everything visible (or only the selection) to one `.glb`:
+**Open Level Architect Workspace** (sidebar, or the icon beside the header drop-down) makes a workspace of that name from the
+current one. Its lower right editor (Properties, Tool tab) holds the mode switch and the mode's main actions in the order
+they are used — in *Level* mode the five steps, with a check mark on those already done — while the sidebar holds the settings.
 
-| Setting | Effect |
-|---|---|
-| Collision | `-colonly` nodes (Godot makes static bodies from them), `_col` meshes for other engines, or none. Doors, torches, grass and water get none. |
-| LOD levels | Meshes of 200 triangles or more get `_LOD0`, `_LOD1` (50 %) and `_LOD2` (25 %). Thin walls can look rough in LOD2. |
-| Include lights | Torch and lantern lights |
+![The Level Architect workspace in Level mode](img/workspace.png)
 
-Collision meshes keep the shape of what you see, so brick walls give heavy collision. The scene itself is not changed.
+In *Level* mode, **Presets** set a bundle of settings tuned for a target camera or genre (*Isometric*, *FPS / Immersive-Sim*,
+*Compact Roguelike*, *Megadungeon*); Step 1 still has to be pressed afterwards. **Generate All Steps** runs Step 1–5 with the
+current settings and asks first if any step's output already exists. A **Debug** section at the bottom holds *Copy Parameters*,
+the exact settings behind the last generation.
 
-## Gameplay data
-
-**Export Game Package** also writes a `gameplay` block into the `.json` (switch and settings under **Export** mode). The same
-seed and settings give the same data. Positions use the package's engine coordinates.
-
-| Entry | Contents |
-|---|---|
-| `player_spawn` | The entrance |
-| `enemy_spawns` | Points in rooms, none close to the entrance; **Enemies** is points per room cell |
-| `loot` | At most one per room (**Loot** is the chance); `tier` is `rare` in locked rooms, which always have it |
-| `locks` | Rooms to shut: each lists its `doors` (`pos`, `dir`); `required_for_exit` marks the ones on the way |
-| `keys` | One per lock (`opens` = lock id), placed so it can be reached |
-| `triggers` | `enter_room` with the room's cells, and `level_exit` |
-
-For physics-based characters tick **Godot collision** in the export dialog and set the stair **Mesh Style** to *Ramp*: the
-step boxes rise 0.5 m or more, higher than usual controllers climb. `examples/godot_dungeon_demo` plays such a package.
-
-The package only describes these: your game places the doors, keys, loot and enemies. **Locked rooms** is an upper limit; a
-level with no suitable room gets fewer. In per-floor packages each file lists what is on its floor.
+---
 
 ## Building a level
 
@@ -121,12 +97,12 @@ mode uses procedural dungeon/cave/open-area shaders; *Per-Floor Overrides* blend
 
 Both are standalone and built at the **3D cursor**, independent of the level blueprint.
 
-**Structures tab, Tower** — a round tower with a brick-textured shell, a real arched door, slit windows (kept clear of the stairs),
+**Structures mode, Tower** — a round tower with a brick-textured shell, a real arched door, slit windows (kept clear of the stairs),
 stone frames, plinth, cornice and battlements. **Brick Detail** (Low / Medium / High) sets how much real geometry is added to
 the textured shell. Inside: floors and **spiral stairs** with an optional **Stair Railing**, hanging **Lanterns** with real
 lights, and **Furniture** on every floor. **Brick Color** tints the bricks.
 
-**Structures tab, Castle** — four corner towers (with the same interiors), curtain walls with a parapet and a walkway behind it,
+**Structures mode, Castle** — four corner towers (with the same interiors), curtain walls with a parapet and a walkway behind it,
 arrow slits, an arched gate, a keep with a furnished hall (**Hall Furniture**), and a courtyard. Each tower has a floor at
 the wall-walk height with doors out onto both walls, so ground door → spiral stairs → wall walk is one continuous path.
 **Brick Color** is one tint for everything, or **Mixed** (walls, keep and each tower get their own).
@@ -135,7 +111,7 @@ the wall-walk height with doors out onto both walls, so ground door → spiral s
 
 ## Ruins
 
-The **Ruin** slider (Structures tab, and *Wall Ruin* / the Round-room ruin on the Walls tab) breaks masonry down: wall
+The **Ruin** slider (Structures mode, and *Wall Ruin* / the Round-room ruin on the Walls tab) breaks masonry down: wall
 tops become a jagged edge that steps along whole brick courses, deep breaches open up, an arch or window whose top fell away
 becomes a plain gap, battlements disappear, rubble lies around the base, and upper floors above the lowest broken wall are
 gone. Doorways stay passable. The result is seeded, so a ruin is reproducible.
@@ -360,7 +336,7 @@ With a **tileset** (`params.tileset` = `{"image": sheet.png, "json": roles.json}
 
 ### The ink style
 
-Choose **Ink on paper** as the Plans panel's **Style** (and a **Paper**: white, old, grey or cream) before pressing **Build**. Buildings get pale blocks outlined in black, and the whole scene is drawn in ink: the ground and leaves in stipple (green where there is grass), water in wave lines on blue paper, rock in cracks. The ink look is also a good blockout. Tick **Image textures (export-ready)** when the level is going to a game engine: the ink materials then use tileable pictures instead of shaders (glTF cannot carry shaders), so the exported .glb keeps the look. The **Ink Blockout (toggle)** button in the Plans panel gives the same look to anything already in the scene, whatever style it was built in (also the Structures tab's towers, castles and dungeons, and imported tile maps are left alone): every recognised material is swapped for its ink counterpart, and a second click restores the originals. A plan *built* in the Ink style gets the look from the start, with the paper of your choice.
+Choose **Ink on paper** as the Plans panel's **Style** (and a **Paper**: white, old, grey or cream) before pressing **Build**. Buildings get pale blocks outlined in black, and the whole scene is drawn in ink: the ground and leaves in stipple (green where there is grass), water in wave lines on blue paper, rock in cracks. The ink look is also a good blockout. Tick **Image textures (export-ready)** when the level is going to a game engine: the ink materials then use tileable pictures instead of shaders (glTF cannot carry shaders), so the exported .glb keeps the look. The **Ink Blockout (toggle)** button in the Plans panel gives the same look to anything already in the scene, whatever style it was built in (also the Structures mode's towers, castles and dungeons, and imported tile maps are left alone): every recognised material is swapped for its ink counterpart, and a second click restores the originals. A plan *built* in the Ink style gets the look from the start, with the paper of your choice.
 
 ### Big worlds
 
@@ -389,6 +365,8 @@ A block's `infill` (for example `"infill": 2.0`) places extra houses between the
 
 ## World generator
 
+![The world generator in the workspace](img/workspace_world.png)
+
 An island world made as maps first: height, rivers, lakes, biomes, then the add-on's towns, castles, farms and other places on
 levelled ground, joined by roads. Switch to the **World** mode, set the size, seed and effects, and press **Generate World**; generating again replaces the
 previous world and its places. **Export World** writes one `.glb` per chunk, `world.json` and the maps (only for a world
@@ -413,7 +391,7 @@ From Python: `generate_world(size, res, seed, erosion=0.5, meander=0.8)`, then `
 
 ## Exporting
 
-**Export tab**
+**Export** mode (or the workspace panel in that mode).
 
 * **Export Level (glTF/GLB)** — everything generated, as one binary `.glb` or `.gltf` + textures, optionally with the real lights.
 * **Export Collision Mesh** — Floor + Walls + Stairs only, ready to use as a level's collision geometry.
@@ -422,11 +400,55 @@ From Python: `generate_world(size, res, seed, erosion=0.5, meander=0.8)`, then `
   coordinates (x right, y up, z = −Blender y).
 * **Export Package per Floor** — one `<name>_f0`, `_f1`… package per floor (or per sub-level), each with floor-relative
   positions and stair links to its neighbours. Needs Wall/Door/Stair grouping = Per Floor and *Separate by Floor/Room* run first.
-* **Export Castle Package** (Structures tab, Castle) — the same format for a castle: walkable courtyard, gate passage, apron, the furnished
+* **Export Castle Package** (Structures mode, Castle) — the same format for a castle: walkable courtyard, gate passage, apron, the furnished
   keep hall and its props.
 
 Worked example: the sibling game project *Vampire Adventure* loads these packages as playable locations (rectangle-based
 walking, torches as real lights, doors that swing open as the player approaches, stairs that fade between floors).
+
+### Game-ready export
+
+In **Export** mode, **Game-Ready (LOD + collision)** writes everything visible (or only the selection) to one `.glb`:
+
+| Setting | Effect |
+|---|---|
+| Collision | `-colonly` nodes (Godot makes static bodies from them), `_col` meshes for other engines, or none. Doors, torches, grass and water get none. |
+| LOD levels | Meshes of 200 triangles or more get `_LOD0`, `_LOD1` (50 %) and `_LOD2` (25 %). Thin walls can look rough in LOD2. |
+| Include lights | Torch and lantern lights |
+
+Collision meshes keep the shape of what you see, so brick walls give heavy collision. The scene itself is not changed.
+
+### Gameplay data
+
+**Export Game Package** also writes a `gameplay` block into the `.json` (switch and settings under **Export** mode). The same
+seed and settings give the same data. Positions use the package's engine coordinates.
+
+| Entry | Contents |
+|---|---|
+| `player_spawn` | The entrance |
+| `enemy_spawns` | Points in rooms, none close to the entrance; **Enemies** is points per room cell |
+| `loot` | At most one per room (**Loot** is the chance); `tier` is `rare` in locked rooms, which always have it |
+| `locks` | Rooms to shut: each lists its `doors` (`pos`, `dir`); `required_for_exit` marks the ones on the way |
+| `keys` | One per lock (`opens` = lock id), placed so it can be reached |
+| `triggers` | `enter_room` with the room's cells, and `level_exit` |
+
+For physics-based characters tick **Godot collision** in the export dialog and set the stair **Mesh Style** to *Ramp*: the
+step boxes rise 0.5 m or more, higher than usual controllers climb. `examples/godot_dungeon_demo` plays such a package.
+
+The package only describes these: your game places the doors, keys, loot and enemies. **Locked rooms** is an upper limit; a
+level with no suitable room gets fewer. In per-floor packages each file lists what is on its floor.
+
+### Playing a package in Godot
+
+`examples/godot_dungeon_demo` loads a package with collision, doors, keys, loot, enemies and the exit. In the repo folder:
+
+```
+blender --factory-startup -b -P tools/make_godot_demo.py
+godot --path examples/godot_dungeon_demo --import
+godot --path examples/godot_dungeon_demo
+```
+
+![The demo level in Godot](img/godot_dungeon_demo.png)
 
 ---
 

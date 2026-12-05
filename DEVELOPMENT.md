@@ -4,7 +4,7 @@ Internal dev-facing doc: what's built, what's known-broken, what's next. Not for
 (see `dist/README.md` for that). Source of truth for the addon's actual behavior is always
 the `game_level_architect/` package — this file can drift out of date; the code can't.
 
-Current version: **0.66.0** (see `bl_info` in `game_level_architect/__init__.py`).
+Current version: **0.67.0** (see `bl_info` in `game_level_architect/__init__.py`).
 
 ## Code layout
 

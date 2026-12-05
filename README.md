@@ -50,18 +50,20 @@ Everything is procedural, seeded and reproducible, comes with real doors, window
 2. In Blender: **Edit > Preferences > Add-ons > Install from Disk…** and pick the zip. Enable **Game Level Architect**.
 3. Open the 3D Viewport sidebar (**N**) and find the **Level Architect** tab. Pick a work mode there, or press **Open Level Architect Workspace**.
 
-Requires **Blender 4.2 LTS or newer** (tested on 4.2.21, 5.2.1 and 5.2.2). The bundled `Textures/` folder is part of the add-on package.
+Requires **Blender 4.2 LTS or newer** (tested on 4.2.21, 5.2.2 and 5.3.0). The bundled `Textures/` folder is part of the add-on package.
 
 ## Quick start
 
-1. **Setup** tab → pick a Preset or set a map size.
-2. **Walls** tab → Wall Style *Masonry*.
+1. In the sidebar, mode **Level** → tab **Setup** → pick a Preset or set a map size.
+2. Tab **Walls** → Wall Style *Masonry*.
 3. Press **Generate All Steps** (or run Step 1–5 one by one: Blueprint, Walls, Stairs, Doors, Props).
-4. **Structures** tab (choose Tower or Castle) → move the 3D cursor → **Generate**.
-5. **Export** tab → **Export Level (glTF/GLB)** or **Export Game Package**.
+4. Mode **Structures** (Tower or Castle) → move the 3D cursor → **Generate**.
+5. Mode **Export** → **Game-Ready (LOD + collision)**, **Export Level** or **Export Game Package**.
 
-**A whole site instead?** Open the **Plans** tab, pick a **Style** and **Biome**, choose something from **Add a plan at the 3D cursor** (a village, a terrace city, a rock city, a villa...) and press **Build**.
-**A house from a drawing?** Plans tab → **House from Floor-Plan Picture...**, pick the picture, set its width in metres.
+<p align="center"><img src="docs/img/work_modes.gif" alt="The Level Architect workspace going through the Level, Structures, Plans and World modes" width="900"></p>
+
+**A whole site instead?** Switch to the **Plans** mode, pick a **Style** and **Biome**, choose something from **Add a plan at the 3D cursor** (a village, a terrace city, a rock city, a villa...) and press **Build**.
+**A house from a drawing?** Plans mode → **House from Floor-Plan Picture...**, pick the picture, set its width in metres.
 
 The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 
@@ -71,12 +73,13 @@ The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 |---|---|
 | **Dungeons and levels** | Rooms, corridors, stairs over several floors and sub-levels. Rectangular, Round, Mixed and Cave rooms, bent stairwells, Corridor Stairs, continuous elevation. Fully seeded and reproducible. |
 | **Masonry** | Brick- and stone-textured walls (procedural normal maps, a few thousand vertices instead of thousands of modelled bricks), stone door frames and framed windows, a different brick colour per room. |
+| **Work modes** | Level, Structures, Plans, World and Export, with an own workspace that lists each mode's actions in order. |
 | **Towers, castles, ruins** | A round **Tower** (spiral stairs, railing, lanterns, furniture) and a walled **Castle**; one **Ruin** slider breaks them down with jagged tops, breaches and rubble, and doorways stay passable. |
 | **Plans: whole sites** | A site described as nested data — fortress, farm, hamlet, street, district, walled town, huts, terrace city, rock city — in one of **seven style packs** (or a mix), with regular, round or organic shapes, on a **Geometry Nodes terrain** in six biomes. Stored in the .blend and as JSON. |
 | **Buildings from plans** | **Mansion** from a room plan, **Villa** generator (random plans), **Swan castle**, and a **house traced from a picture** of its floor plan (several pictures for several floors). |
 | **Import** | SVG, DXF or a painted PNG for a whole village; a greyscale **heightmap** for the ground; a floor-plan picture for a house; a **tile-map picture** (a level drawn from square tiles) for a 3D level that keeps its pixel look. |
-| **Engine export** | glTF/GLB, collision mesh, and **game packages**: glb + JSON of walkable areas, rooms, stairs, lights and props — per floor if you like. |
-| **Tested** | 1500+ automated checks (ray-cast passability, grid walk checks, normals, vertex budgets, round-trips) on Blender 4.2 LTS and 5.2. |
+| **Engine export** | glTF/GLB with LODs and collision meshes, gameplay data (spawns, loot, locks and keys), and **game packages**: glb + JSON of walkable areas, rooms, stairs, lights and props — per floor if you like. |
+| **Tested** | 1600+ automated checks (ray-cast passability, grid walk checks, normals, vertex budgets, round-trips) on Blender 4.2 LTS, 5.2 and 5.3. |
 
 ## Gallery
 
@@ -104,6 +107,12 @@ The full walkthrough is the **[User Guide](docs/USER_GUIDE.md)**.
 </table>
 
 ### In a game
+
+**Export Game Package** writes the level and what a game needs to know about it, including a `gameplay` block with spawns,
+loot, triggers and locked rooms whose keys can always be reached. `examples/godot_dungeon_demo` plays such a package with
+Godot's own physics:
+
+<p align="center"><img src="docs/img/godot_dungeon_demo.png" alt="A generated dungeon in Godot with coloured locked doors, keys, loot and enemy markers" width="720"></p>
 
 The *Game Package* export feeds a real engine: the sibling project *Vampire Adventure* (Godot) loads packages as playable
 locations — walkable by rectangles, torches as real lights, doors that swing open, stairs that fade between floors.
@@ -296,20 +305,19 @@ levels above a basement, on stilts, as dwelling or storage — and they can be *
   Full guide: [docs/USER_GUIDE.md](docs/USER_GUIDE.md#plans-sites-villages-towns); format: [docs/PLAN_FORMAT.md](docs/PLAN_FORMAT.md);
   original design and roadmap: [docs/PLAN_SYSTEM_DESIGN.md](docs/PLAN_SYSTEM_DESIGN.md).
 
-## The panel at a glance
+## The modes at a glance
 
-| Tab | What it does |
+| Mode | What it does |
 |---|---|
-| **Setup** | Map & seed, rooms, room shape, floors and sub-levels, elevation, scale, style, **Step 1** |
-| **Walls** | Wall Style (Boxes / Masonry), Room Brick Colors, Wall Ruin, windows, Round-room walls, **Step 2** |
-| **Stairs & Doors** | Stair style, bends, grouping (**Step 3**); door style, height, frames, swinging panels (**Step 4**) |
-| **Props** | Torches and lights, decoration, themes, **Step 5** |
-| **Export** | glTF/GLB, collision mesh, game packages (whole level or per floor) |
-| **Structures** | Switch between **Tower** (size, door, windows, interior stairs/railing/lanterns/furniture, Brick Color, Ruin) and **Castle** (size, towers, gate, keep, hall furniture, Brick Color, Ruin, castle package export) |
+| **Level** | Tabs *Setup* (map, rooms, floors, style, **Step 1**), *Walls* (**Step 2**), *Stairs & Doors* (**Steps 3, 4**), *Props* (**Step 5**) |
+| **Structures** | **Tower** (size, door, windows, interior, brick colour, ruin) or **Castle** (size, towers, gate, keep, hall furniture) |
+| **Plans** | Styles, shapes, biomes, adding and building plans, imports |
+| **World** | Size, seed, erosion, rock strata, river meander, monuments; generate and export an island |
+| **Export** | glTF/GLB, collision, game-ready (LOD + collision), game packages and their gameplay settings |
 
 ## Tutorials
 
-Short screen recordings of the level generator (they predate towers, castles and plans, but the core workflow is unchanged):
+Short screen recordings of the level generator (they predate the work modes, towers, castles and plans; the five level steps are unchanged):
 
 - **Showcase** — [docs/showcase.mp4](docs/showcase.mp4), ~19 s
 - **Getting Started** — [docs/tutorial_getting_started.mp4](docs/tutorial_getting_started.mp4), 2:23 — all five steps in order
@@ -321,7 +329,7 @@ Short screen recordings of the level generator (they predate towers, castles and
 
 | | |
 |---|---|
-| [User Guide](docs/USER_GUIDE.md) | How to use every tab, with tips |
+| [User Guide](docs/USER_GUIDE.md) | How to use every mode, with tips |
 | [CHANGELOG.md](CHANGELOG.md) | Version history and known issues |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Architecture, design decisions, how things are tested |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Reporting bugs and contributing |
@@ -332,6 +340,8 @@ Short screen recordings of the level generator (they predate towers, castles and
 * A tower's interior is one floor per storey connected by one spiral stair; the castle's tower floors are not yet part of the
   game package's walkable ground.
 * Upper floors of a multi-floor game package are separate packages (one location per floor), not one continuous level.
+* The default step stairs rise 0.5 m or more per step; for physics-based characters use the *Ramp* stair style.
+* Game-ready collision follows the visible shape, so brick-by-brick masonry gives heavy collision meshes.
 * On UPBGE, "Hinge Physics" for door panels is experimental and unverified in a live session.
 * Early testing release — expect rough edges. Generation is fully seeded, so bug reports with settings are easy to reproduce
   (*Debug: Last Generation Params > Copy Parameters*).
