@@ -466,9 +466,13 @@ godot --path examples/godot_dungeon_demo
 
 Check the licence of whatever you download. Mixamo clips may be used in a game, but not passed on as files.
 
-## Characters
+## Models: characters and vehicles
 
-**Characters** mode generates a humanoid: a skeleton with Mixamo bone names in T-pose and a rigid part on every bone, like an action figure. Nothing is skinned.
+**Models** mode has two kinds, **Humanoid** and **Vehicle**.
+
+### Humanoids
+
+**Humanoid** generates a humanoid: a skeleton with Mixamo bone names in T-pose and a rigid part on every bone, like an action figure. Nothing is skinned.
 
 * Set height, bulk, shoulders, hips, head, legs and arms, optionally **Four arms**, and press **Generate Humanoid**. With a character selected the same button rebuilds it with the new settings.
 * Left and right limbs mirror each other. **Gear** (shoulder pad, arm gun, backpack, antenna, holster) goes on the chosen side; backpack sits on the back.
@@ -479,6 +483,15 @@ Check the licence of whatever you download. Mixamo clips may be used in a game, 
 **Textures:** with **Texture** on, the character gets one 1024 px atlas and one material, painted from the four colours in a **Pattern** (plain, panels, stripes, camouflage) with a simple face; **Texture seed** varies the wear and blotches. Left and right limbs share their pixels (mirrored), one-sided gear has its own. Paint over it in Blender's Texture Paint; with **Keep painted texture** on, regeneration reuses your painting (every part keeps its cell). Save the image yourself if you want it as a file. Own parts keep their own materials.
 
 Fingers are not animated.
+
+### Vehicles
+
+Tank, armoured carrier, jeep, truck and artillery, with scale, width, length, turret and barrel factors, a paint pattern, a paint colour and a **team** colour.
+
+* The parts are separate objects with their pivot where the game turns them: `Turret` about the vertical axis, `Barrel` (child of the turret) tilting about X, each `Wheel_*` about its axle. Tracks are fixed bands.
+* One painted atlas, both sides mirrored. The team colour is a material of its own (`GLA_Team_…`), so a game can swap it per player.
+* **Own parts:** select your mesh, then the vehicle part (active), and press **Replace Active Part**. The mesh stays where you modelled it, takes the old part's name and pivot, keeps its children and survives regeneration.
+* **Export Vehicle** writes a GLB with those named nodes. Vehicles and characters face Blender's -Y, which is +Z in Godot.
 
 ## Tips
 

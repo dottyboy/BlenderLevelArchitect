@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Animations mode**: tidies your own downloads (zips and FBX), lists what a clip set still misses (Shooter, RTS infantry, or your `clips.json`) and builds one GLB library, optionally with walk and run in place. No animation files are included.
-- **Characters mode**: humanoid generator with a Mixamo-named skeleton, rigid parts (mirrored limbs, one-sided gear, optional four arms), own parts that survive regeneration, animations retargeted from a library, GLB export.
+- **Models mode, vehicles**: tank, armoured carrier, jeep, truck and artillery with turret, barrel and wheels as separate pivoted parts, mirrored paint, a separate team-colour material, own parts, GLB export.
+- **Models mode, humanoids**: humanoid generator with a Mixamo-named skeleton, rigid parts (mirrored limbs, one-sided gear, optional four arms), own parts that survive regeneration, animations retargeted from a library, GLB export.
 - **Character textures**: one painted atlas per character (plain, panels, stripes, camouflage, simple face), mirrored limbs share it, a hand-painted one can be kept through regeneration.
 
 ## 0.67.0 — work modes, game-ready export, gameplay data, reachable upper floors
