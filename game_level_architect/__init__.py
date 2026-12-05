@@ -79,6 +79,7 @@ _MODULES = (
     "model_textures",
     "humanoid",
     "vehicles",
+    "items",
     "ui",
     "modes",
 )

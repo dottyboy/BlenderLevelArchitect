@@ -315,7 +315,7 @@ levels above a basement, on stilts, as dwelling or storage — and they can be *
 | **World** | Size, seed, erosion, rock strata, river meander, monuments; generate and export an island |
 | **Export** | glTF/GLB, collision, game-ready (LOD + collision), game packages and their gameplay settings |
 | **Animations** | Your own downloaded clips (Mixamo or other FBX) checked against a clip list and built into one GLB; no clips are included |
-| **Models** | Vehicles (tank, carrier, jeep, truck, artillery) with turning parts, painted atlas and team colour; humanoids: Mixamo-named skeleton, rigid mirrored parts, one-sided gear, painted texture atlas, four arms, your own parts, retargeted animations, GLB export |
+| **Models** | Vehicles (tank, carrier, jeep, truck, artillery) with turning parts, painted atlas and team colour; weapons and pickups that go into the hand; humanoids: Mixamo-named skeleton, rigid mirrored parts, one-sided gear, painted texture atlas, four arms, your own parts, retargeted animations, GLB export |
 
 ## Tutorials
 

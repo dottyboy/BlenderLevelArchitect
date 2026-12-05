@@ -14,6 +14,7 @@ from .game_ready import OBJECT_OT_GLAGameReadyExport
 from .animations import ANIMATION_CLASSES, ANIMATION_PROPS, _draw_animations
 from .humanoid import HUMANOID_CLASSES, HUMANOID_PROPS, _draw_characters
 from .vehicles import VEHICLE_CLASSES, VEHICLE_PROPS, _draw_vehicles
+from .items import ITEM_CLASSES, ITEM_PROPS, _draw_items
 
 
 WORKSPACE_NAME = "Level Architect"
@@ -26,7 +27,7 @@ MODES = (
     (('WORLD', "World", "Whole islands: maps, erosion, rivers, roads, chunks", 'WORLD', 3), None),
     (('EXPORT', "Export", "glTF/GLB, collision meshes and game packages", 'EXPORT', 4), 'EXPORT'),
     (('ANIM', "Animations", "Your downloaded animations as one library for the game", 'ARMATURE_DATA', 5), None),
-    (('MODELS', "Models", "Generated humanoids and vehicles with own parts and textures", 'OUTLINER_OB_ARMATURE', 6), None),
+    (('MODELS', "Models", "Generated humanoids, vehicles, weapons and pickups", 'OUTLINER_OB_ARMATURE', 6), None),
 )
 _LEVEL_TABS = ('SETUP', 'WALLS', 'CONNECTIONS', 'PROPS')
 _LEVEL_STEPS = (
@@ -214,7 +215,7 @@ def _draw_world(layout, scene):
 
 def _draw_models(layout, scene):
     layout.row(align=True).prop(scene, "gla_model_kind", expand=True)
-    (_draw_vehicles if scene.gla_model_kind == 'VEHICLE' else _draw_characters)(layout, scene)
+    {'HUMANOID': _draw_characters, 'VEHICLE': _draw_vehicles, 'ITEM': _draw_items}[scene.gla_model_kind](layout, scene)
 
 
 def _draw_gameplay(layout, scene):
@@ -350,7 +351,7 @@ def _draw_header(self, context):
 
 
 _CLASSES = (OBJECT_OT_GLAGameReadyExport, OBJECT_OT_GLAWorkspace, OBJECT_OT_GLAWorldGenerate, OBJECT_OT_GLAWorldExport,
-            VIEW3D_PT_GLAWorkflow, VIEW3D_PT_GLAWorld, VIEW3D_PT_GLAAnimations, VIEW3D_PT_GLACharacters) + ANIMATION_CLASSES + HUMANOID_CLASSES + VEHICLE_CLASSES
+            VIEW3D_PT_GLAWorkflow, VIEW3D_PT_GLAWorld, VIEW3D_PT_GLAAnimations, VIEW3D_PT_GLACharacters) + ANIMATION_CLASSES + HUMANOID_CLASSES + VEHICLE_CLASSES + ITEM_CLASSES
 _SCENE_PROPS = {
     "gla_mode": lambda: EnumProperty(name="Mode", items=[item for item, _tab in MODES], default='LEVEL', update=_update_mode,
                                      description="What you are working on: the panels show that mode's tools"),
@@ -374,6 +375,7 @@ def register_modes():
     _SCENE_PROPS.update(ANIMATION_PROPS)
     _SCENE_PROPS.update(HUMANOID_PROPS)
     _SCENE_PROPS.update(VEHICLE_PROPS)
+    _SCENE_PROPS.update(ITEM_PROPS)
     for name, make in _SCENE_PROPS.items():
         setattr(bpy.types.Scene, name, make())
     for cls in _CLASSES:

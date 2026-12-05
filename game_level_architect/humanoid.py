@@ -424,7 +424,7 @@ def animate_humanoid(context, rig, library_path):
 def export_humanoid(context, rig, path):
     """The character with its parts and animations as one GLB."""
     for obj in context.view_layer.objects:
-        obj.select_set(obj == rig or obj.parent == rig)
+        obj.select_set(obj == rig or obj in rig.children_recursive)
     context.view_layer.objects.active = rig
     data = rig.animation_data
     shown = data.action if data else None

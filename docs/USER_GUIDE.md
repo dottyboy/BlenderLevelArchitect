@@ -468,7 +468,7 @@ Check the licence of whatever you download. Mixamo clips may be used in a game, 
 
 ## Models: characters and vehicles
 
-**Models** mode has two kinds, **Humanoid** and **Vehicle**.
+**Models** mode has three kinds: **Humanoid**, **Vehicle** and **Item**.
 
 ### Humanoids
 
@@ -492,6 +492,14 @@ Tank, armoured carrier, jeep, truck and artillery, with scale, width, length, tu
 * One painted atlas, both sides mirrored. The team colour is a material of its own (`GLA_Team_…`), so a game can swap it per player.
 * **Own parts:** select your mesh, then the vehicle part (active), and press **Replace Active Part**. The mesh stays where you modelled it, takes the old part's name and pivot, keeps its children and survives regeneration.
 * **Export Vehicle** writes a GLB with those named nodes. Vehicles and characters face Blender's -Y, which is +Z in Godot.
+
+### Weapons and pickups
+
+Pistol, submachine gun, rifle, rocket launcher, sword, grenade, health pack, ammo box, armour, key and crate, each with a scale and an accent colour, painted from a small shared atlas.
+
+* A weapon's origin is its grip, the barrel points along -Y, and the empty `Muzzle_…` marks the tip. A pickup stands on its origin.
+* **Right Hand / Left Hand** puts the selected weapon into a generated character's hand. It follows the animations, stays when the character is regenerated and is exported with it.
+* **Export Item** writes one GLB with the item at the origin.
 
 ## Tips
 
