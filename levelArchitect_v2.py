@@ -18,6 +18,7 @@
 
 import json
 import re
+import heapq
 import math
 import os
 import random
@@ -371,6 +372,7 @@ class WFC_Level_Solver:
         self.floor_openings = set()
         self.rooms = []  # each: {'x','y','z','w','l','cx','cy'}
         self.room_shapes = {}  # room_index -> 'RECT'/'ROUND', what _carve_room actually carved
+        self.ported_rooms = set()  # Round rooms corridors may only enter at the middle of a side (every Round room but Cave chambers)
         self.room_cells = {}  # room_index -> [(x, y), ...] actually-carved cells (RECT: the
                                # whole box; ROUND: only cells inside the inscribed ellipse)
         # Rooms grouped by z, built once at the end of _scatter_rooms() --
@@ -446,8 +448,9 @@ class WFC_Level_Solver:
         for room_index, room in enumerate(self.rooms):
             if room['z'] != z or self.room_shapes.get(room_index) != 'ROUND':
                 continue
-            rx0, ry0 = room['x'], room['y']
-            rx1, ry1 = rx0 + room['w'], ry0 + room['l']
+            gap = 1 if room_index in self.ported_rooms else 0      # nothing sits flush against a ported Round room
+            rx0, ry0 = room['x'] - gap, room['y'] - gap
+            rx1, ry1 = room['x'] + room['w'] + gap, room['y'] + room['l'] + gap
             if x < rx1 and x + rw > rx0 and y < ry1 and y + rl > ry0:
                 return False
         return True
@@ -793,14 +796,22 @@ class WFC_Level_Solver:
                 z = self._pick_fine_z_for_floor(logical_floor)
                 rw = random.randint(size_min, size_max)
                 rl = random.randint(size_min, size_max)
+                shape = self._pick_room_shape(logical_floor)
+                if shape == 'ROUND':          # odd sides, so every side has a middle cell for its doorway
+                    rw, rl = (max(3, v if v % 2 else (v - 1 if v - 1 >= size_min or v >= size_max else v + 1)) for v in (rw, rl))
                 x = random.randint(1, max(1, self.w - 1 - rw))
                 y = random.randint(1, max(1, self.l - 1 - rl))
 
                 if not self._room_fits(x, y, rw, rl, z):
                     continue
+                if shape == 'ROUND' and any(q[2] == z and x - 1 <= q[0] <= x + rw and y - 1 <= q[1] <= y + rl
+                                                and not (q[0] == x + rw // 2 or q[1] == y + rl // 2) for q in (self.start, self.end)):
+                    continue
 
                 room_index = len(self.rooms)
-                self._carve_room(x, y, rw, rl, z, room_index, self._pick_room_shape(logical_floor))
+                self._carve_room(x, y, rw, rl, z, room_index, shape)
+                if self.room_shapes[room_index] == 'ROUND':
+                    self.ported_rooms.add(room_index)
 
                 self.rooms.append({
                     'x': x, 'y': y, 'z': z, 'w': rw, 'l': rl,
@@ -891,6 +902,10 @@ class WFC_Level_Solver:
             for yi in range(y, y + fl):
                 if not self.in_bounds(xi, yi, z) or self.grid[xi][yi][z] != TILE_AIR:
                     return False
+        for i in self.ported_rooms:
+            r = self.rooms[i]
+            if r['z'] == z and x < r['x'] + r['w'] + 1 and x + fw > r['x'] - 1 and y < r['y'] + r['l'] + 1 and y + fl > r['y'] - 1:
+                return False
         if fw == 1:
             for yi in range(y, y + fl):
                 for xi in (x - 1, x + 1):
@@ -1419,6 +1434,12 @@ class WFC_Level_Solver:
         step) already covers the large majority of this case -- see its
         docstring and _corridor_stair_fits for the placement-time half of
         the fix."""
+        path = self._route_round(x0, y0, x1, y1, z)
+        if path is not None:
+            for px, py in path:
+                if self.grid[px][py][z] == TILE_AIR:
+                    self.grid[px][py][z] = TILE_FLOOR
+            return
         x, y = x0, y0
         step_x = 1 if x1 >= x0 else -1
         while x != x1:
@@ -1430,6 +1451,68 @@ class WFC_Level_Solver:
             if self.in_bounds(x, y, z) and self.grid[x][y][z] == TILE_AIR:
                 self.grid[x][y][z] = TILE_FLOOR
             y += step_y
+
+    def _route_round(self, x0, y0, x1, y1, z):
+        """Cells of a corridor that respects the Round rooms of level z: inside a round room's rectangle it may only run along the two middle
+        lines, so it always arrives square on the middle of a side. None when the level has no such room (the plain L corridor then) or no
+        route exists. Prefers few turns and keeps off stairs."""
+        boxes = [self.rooms[i] for i in self.ported_rooms if i < len(self.rooms) and self.rooms[i]['z'] == z]
+        if not boxes:
+            return None
+        inside = {}
+        for r in boxes:
+            for xi in range(r['x'], r['x'] + r['w']):
+                for yi in range(r['y'], r['y'] + r['l']):
+                    inside[(xi, yi)] = r
+
+        def passable(a, b):
+            for c in (a, b):
+                r = inside.get(c)
+                if r is None:
+                    continue
+                other = b if c == a else a
+                if not ((c[0] == r['cx'] and other[0] == c[0]) or (c[1] == r['cy'] and other[1] == c[1])):
+                    return False
+            return True
+        beside = set()                      # cells touching a round room's floor away from its doorway middles: the ring closes that edge
+        for r in boxes:
+            for xi, yi in inside:
+                if inside[(xi, yi)] is not r or self.room_id[xi][yi][z] < 0:
+                    continue
+                for dx, dy in HORIZONTAL_NEIGHBORS:
+                    nb = (xi + dx, yi + dy)
+                    if nb not in inside and not ((dy == 0 and yi == r['cy']) or (dx == 0 and xi == r['cx'])):
+                        beside.add(nb)
+        start, goal = (x0, y0), (x1, y1)
+        best, prev = {(start, None): 0.0}, {}
+        todo = [(0.0, 0, start, None)]
+        tick = 0
+        while todo:
+            cost, _, cell, came = heapq.heappop(todo)
+            if cell == goal:
+                path, key = [], (cell, came)
+                while key is not None:
+                    path.append(key[0])
+                    key = prev.get(key)
+                return path[::-1]
+            if cost > best[(cell, came)]:
+                continue
+            for d in HORIZONTAL_NEIGHBORS:
+                nb = (cell[0] + d[0], cell[1] + d[1])
+                if not self.in_bounds(nb[0], nb[1], z) or not passable(cell, nb):
+                    continue
+                step = 1.0 + (1.5 if came is not None and d != came else 0.0)
+                if nb in beside:
+                    step += 500.0
+                if self.grid[nb[0]][nb[1]][z] == TILE_STAIR:
+                    step += 100.0
+                elif self.grid[nb[0]][nb[1]][z] == TILE_AIR and self._would_expose_stair_side(nb[0], nb[1], z):
+                    step += 50.0
+                if cost + step < best.get((nb, d), 1e18):
+                    best[(nb, d)], prev[(nb, d)] = cost + step, (cell, came)
+                    tick += 1
+                    heapq.heappush(todo, (cost + step, tick, nb, d))
+        return None
 
     # -- connectivity (BFS) + repair -------------------------------------------
     def _neighbors(self, cell):
@@ -1515,7 +1598,9 @@ class WFC_Level_Solver:
                     ]
                     random.shuffle(ring)
                     for nx, ny in ring:
-                        if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] == TILE_AIR:
+                        near_round = any(r['z'] in (z, next_z) and r['x'] - 1 <= nx <= r['x'] + r['w'] and r['y'] - 1 <= ny <= r['y'] + r['l']
+                                         for r in (self.rooms[i] for i in self.ported_rooms))     # never up into (or against) a Round room
+                        if self.in_bounds(nx, ny, z) and self.grid[nx][ny][z] == TILE_AIR and not near_round:
                             tx, ty = nx, ny
                             found = True
                             break
@@ -1912,7 +1997,16 @@ def create_geometry_nodes_modifier(
     not_opening = nodes.new(type="FunctionNodeBooleanMath")
     _set_prop(not_opening, 'operation', 'NOT')
     not_opening.location = (-620, -60)
-    links.new(attr_opening.outputs['Attribute'], not_opening.inputs[0])
+    attr_no_floor = nodes.new(type="GeometryNodeInputNamedAttribute")
+    attr_no_floor.data_type = 'BOOLEAN'
+    _set_input(attr_no_floor, 'Name', "no_floor")
+    attr_no_floor.location = (-980, -60)
+    floor_hidden = nodes.new(type="FunctionNodeBooleanMath")
+    _set_prop(floor_hidden, 'operation', 'OR')
+    floor_hidden.location = (-800, -220)
+    links.new(attr_opening.outputs['Attribute'], floor_hidden.inputs[0])
+    links.new(attr_no_floor.outputs['Attribute'], floor_hidden.inputs[1])
+    links.new(floor_hidden.outputs['Boolean'], not_opening.inputs[0])
 
     # ceiling_opening (baked in Python as "does the point directly above
     # mine have floor_opening set") -- skipped the same way floor_opening
@@ -3068,6 +3162,9 @@ class OBJECT_OT_GenerateGameBlueprint(bpy.types.Operator):
         mesh_data.attributes["logical_floor"].data.foreach_set("value", logical_floors)
         mesh_data.attributes.new(name="z_offset", type="FLOAT", domain="POINT")
         mesh_data.attributes["z_offset"].data.foreach_set("value", z_offsets)
+        mesh_data.attributes.new(name="no_floor", type="BOOLEAN", domain="POINT")      # Round rooms get their floor from RoundFloors
+        _rid_attr = mesh_data.attributes["room_id"].data
+        mesh_data.attributes["no_floor"].data.foreach_set("value", [_rid_attr[i].value in solver.ported_rooms for i in range(len(_rid_attr))])
         mesh_data.attributes.new(name="ceiling_opening", type="BOOLEAN", domain="POINT")
         mesh_data.attributes["ceiling_opening"].data.foreach_set("value", ceiling_openings)
 
@@ -3128,6 +3225,7 @@ class OBJECT_OT_GenerateGameBlueprint(bpy.types.Operator):
 
         round_verts, round_faces, round_mat_indices, round_room_ids = _build_round_room_floor_mesh(
             solver, scene.wfc_tile_size, fine_level_height, scene.wfc_room_shape_sides,
+            thickness=scene.wfc_floor_thickness,
         )
         if round_faces:
             round_mesh = bpy.data.meshes.new(ROUND_FLOOR_OBJECT_NAME + "_Mesh")
@@ -3149,7 +3247,7 @@ class OBJECT_OT_GenerateGameBlueprint(bpy.types.Operator):
         level_obj["gla_room_meta"] = json.dumps([
             {
                 'x': room['x'], 'y': room['y'], 'w': room['w'], 'l': room['l'], 'z': room['z'],
-                'shape': solver.room_shapes.get(i, 'RECT'),
+                'shape': solver.room_shapes.get(i, 'RECT'), 'ports': i in solver.ported_rooms,
             }
             for i, room in enumerate(solver.rooms)
         ])
@@ -4000,7 +4098,7 @@ def _add_corner_rounding_modifier(obj, radius):
     return mod
 
 
-def _build_round_room_floor_mesh(solver, tile_size, fine_level_height, room_shape_sides, epsilon=0.003):
+def _build_round_room_floor_mesh(solver, tile_size, fine_level_height, room_shape_sides, epsilon=0.003, thickness=0.0):
     """A single flat n-gon face per Round room, sitting a hair above the
     existing per-tile floor cubes the Blueprint's own Geometry Nodes
     pipeline still instances underneath -- deliberately left untouched
@@ -4057,6 +4155,30 @@ def _build_round_room_floor_mesh(solver, tile_size, fine_level_height, room_shap
         rx = (rw / 2.0) * tile_size
         ry = (rl / 2.0) * tile_size
 
+        if room_id in solver.ported_rooms:
+            # the only floor of the room: a smooth slab out to the rim, plus a strip under each doorway out to the rectangle's edge
+            z0 = world_z - epsilon
+            outline = [[(cx + rx * math.cos(TOWER_TAU * s / 64), cy + ry * math.sin(TOWER_TAU * s / 64)) for s in range(64)]]
+            half = tile_size / 2.0
+            for dx, dy in HORIZONTAL_NEIGHBORS:
+                if not solver.in_bounds(room['cx'] + dx * (rw // 2 + 1), room['cy'] + dy * (rl // 2 + 1), room['z']) or \
+                        solver.grid[room['cx'] + dx * (rw // 2 + 1)][room['cy'] + dy * (rl // 2 + 1)][room['z']] not in WALKABLE:
+                    continue
+                reach, across = (rx, ry) if dx else (ry, rx)
+                near = reach * math.sqrt(max(0.0, 1.0 - (half / across) ** 2)) - 0.15
+                quad = [(near, -half), (reach, -half), (reach, half), (near, half)]
+                outline.append([(cx + u * dx - v * dy, cy + u * dy + v * dx) for u, v in quad])
+            for k, ring in enumerate(outline):
+                i, m = len(verts), len(ring)
+                top = z0 - 0.002 * k                     # strips a hair under the disc: no coincident faces
+                verts.extend((px, py, top) for px, py in ring)
+                verts.extend((px, py, top - max(thickness, 0.05)) for px, py in ring)
+                new = [tuple(range(i, i + m))] + [(i + s, i + m + s, i + m + (s + 1) % m, i + (s + 1) % m) for s in range(m)]
+                faces.extend(new)
+                material_indices.extend([len(room_ids_in_order)] * len(new))
+            room_ids_in_order.append(room_id)
+            continue
+
         i = len(verts)
         for s in range(room_shape_sides):
             angle = 2.0 * math.pi * s / room_shape_sides
@@ -4092,6 +4214,13 @@ def _round_room_opening_ranges(room, room_id, room_id_grid, walkable, tile_size,
     x, y, rw, rl, z = room['x'], room['y'], room['w'], room['l'], room['z']
     cx, cy = (x + (rw - 1) / 2.0) * tile_size, (y + (rl - 1) / 2.0) * tile_size
     rx, ry = (rw / 2.0) * tile_size - ROUND_RING_INSET, (rl / 2.0) * tile_size - ROUND_RING_INSET
+    if room.get('ports'):
+        out = []
+        for k, (dx, dy) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1))):
+            if (x + rw // 2 + dx * (rw // 2 + 1), y + rl // 2 + dy * (rl // 2 + 1), z) in walkable:
+                half = math.asin(min(0.9, (tile_size / 2.0) / (ry if dx else rx)))
+                out.append((k * math.pi / 2.0 - half, k * math.pi / 2.0 + half))
+        return out
     n = 1440
     pad = 0.05
     marked = [False] * n
@@ -4152,6 +4281,24 @@ def _round_room_opening_ranges(room, room_id, room_id_grid, walkable, tile_size,
         merged[0][0] = merged[-1][0] - TOWER_TAU
         merged.pop()
     return [(a, b) for a, b in merged]
+
+
+def _round_port_jambs(room, ranges, tile_size):
+    """The short side walls of a doorway into a ported Round room: from the ring (where the opening ends) out to the edge of the room's
+    rectangle, where the corridor's own walls start. [(x0, y0, x1, y1)] in world metres."""
+    rx, ry = (room['w'] / 2.0) * tile_size, (room['l'] / 2.0) * tile_size
+    cx, cy = (room['x'] + (room['w'] - 1) / 2.0) * tile_size, (room['y'] + (room['l'] - 1) / 2.0) * tile_size
+    out = []
+    for t0, t1 in ranges:
+        mid = (t0 + t1) / 2.0
+        dx, dy = round(math.cos(mid)), round(math.sin(mid))
+        reach = rx if dx else ry
+        for t in (t0, t1):
+            px, py = cx + (rx - ROUND_RING_INSET) * math.cos(t), cy + (ry - ROUND_RING_INSET) * math.sin(t)
+            qx, qy = (cx + dx * reach, py) if dx else (px, cy + dy * reach)
+            if math.hypot(qx - px, qy - py) > 0.02:
+                out.append((px, py, qx, qy))
+    return out
 
 
 def _round_ring_inner_ellipse(room, tile_size, wall_thickness):
@@ -4272,6 +4419,16 @@ def _build_round_room_masonry_mesh(
         z0 = z * fine_level_height + z_offsets.get(nearest, 0.0)
         mat_map = {0: (tint_map or {}).get(room_id, brick_tint_slot(room_id)), 1: len(BRICK_TINTS)} if room_colors else None
         big.append(builder.mb, rot=seam, sx=sx, sy=sy, offset=(cx, cy, z0), mat_map=mat_map)
+        if room.get('ports'):
+            for k, (ax, ay, bx, by) in enumerate(_round_port_jambs(room, ranges, tile_size)):
+                length = math.hypot(bx - ax, by - ay) - 0.05      # from just inside the ring to short of the edge, so caps stay in the room
+                if length < 0.1:
+                    continue
+                jamb = _WallRunBuilder(length, wall_height, wall_thickness, battlements=False, seed=seed + room_id + k,
+                                       stones=0, ruin=0.0, plinth=False, rubble=False, end_caps=(True, True))
+                jamb.geometry()
+                rot = math.atan2(by - ay, bx - ax)
+                big.append(jamb.mb, rot=rot, offset=(ax - 0.03 * math.cos(rot), ay - 0.03 * math.sin(rot), z0), mat_map=mat_map)
     return big.to_mesh(name)
 
 
@@ -4409,6 +4566,19 @@ def _build_round_room_walls_mesh(
 
         z0 = z * fine_level_height + z_offsets.get(nearest_cell, 0.0)
         z1 = z0 + wall_height
+        if room.get('ports'):
+            irx, iry = rx - ROUND_RING_INSET, ry - ROUND_RING_INSET
+            ranges = _round_room_opening_ranges(room, room_id, room_id_grid, walkable, tile_size)
+            spans = [(b, ranges[(i + 1) % len(ranges)][0]) for i, (_a, b) in enumerate(ranges)] or [(0.0, TOWER_TAU)]
+            for t0, t1 in spans:
+                sweep = (t1 - t0) % TOWER_TAU or TOWER_TAU
+                steps = max(1, int(math.ceil(sweep / (TOWER_TAU / max(room_shape_sides * 3, 24)))))
+                pts = [(cx + irx * math.cos(t0 + sweep * k / steps), cy + iry * math.sin(t0 + sweep * k / steps)) for k in range(steps + 1)]
+                for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+                    add_wall_segment(ax, ay, bx, by, z0, z1)
+            for ax, ay, bx, by in _round_port_jambs(room, ranges, tile_size):
+                add_wall_segment(ax, ay, bx, by, z0, z1)
+            continue
         positions = _room_shape_sides_wall_positions(cx, cy, rx, ry, room_shape_sides)
         for s in range(room_shape_sides):
             if s in open_edges:
@@ -5580,6 +5750,12 @@ def _build_round_room_doors_mesh(
             room_cells_here, key=lambda c: (c[0] - centroid_x) ** 2 + (c[1] - centroid_y) ** 2
         )
 
+        port_chords = None
+        if room.get('ports'):
+            irx, iry = rx - ROUND_RING_INSET, ry - ROUND_RING_INSET
+            port_chords = [((cx + irx * math.cos(a), cy + iry * math.sin(a)), (cx + irx * math.cos(b), cy + iry * math.sin(b)))
+                           for a, b in _round_room_opening_ranges(room, room_id, room_id_grid, walkable, tile_size)]
+
         open_edges = set()
         for (cellx, celly, cellz) in room_cells_here:
             exposed = False
@@ -5643,9 +5819,8 @@ def _build_round_room_doors_mesh(
             )
             for s in range(room_shape_sides)
         ]
-        for s in open_edges:
-            x0e, y0e = positions[s]
-            x1e, y1e = positions[(s + 1) % room_shape_sides]
+        chords = port_chords if port_chords is not None else [(positions[s], positions[(s + 1) % room_shape_sides]) for s in open_edges]
+        for (x0e, y0e), (x1e, y1e) in chords:
             length = math.hypot(x1e - x0e, y1e - y0e)
             if length < 1e-6 or length <= 2 * frame_thickness:
                 continue  # opening too narrow for two inset posts to fit without overlapping
@@ -6499,6 +6674,18 @@ class OBJECT_OT_GenerateLevelWalls(bpy.types.Operator):
                     dx, dy = _direction_for_rotation(tile_rotations.get(cell, 0.0))
                     forced_wall_edges.add((cell, (-dy, dx)))
                     forced_wall_edges.add((cell, (dy, -dx)))
+
+        ported = {i: r for i, r in enumerate(room_meta) if r.get('ports')}
+        if ported:
+            forced_wall_edges = set(forced_wall_edges or ())
+            for cell in walkable_cells:
+                if room_id_grid.get(cell) in ported:
+                    continue
+                for dx, dy in HORIZONTAL_NEIGHBORS:
+                    nb = (cell[0] + dx, cell[1] + dy, cell[2])
+                    r = ported.get(room_id_grid.get(nb)) if nb in walkable_cells else None
+                    if r and not ((dy == 0 and nb[1] == r['y'] + r['l'] // 2) or (dx == 0 and nb[0] == r['x'] + r['w'] // 2)):
+                        forced_wall_edges.add((cell, (dx, dy)))
 
         _remove_objects_by_prefix(WALLS_OBJECT_NAME)
         _remove_objects_by_prefix(WALLS_ROUND_OBJECT_NAME)
@@ -10208,8 +10395,93 @@ def _expand_block(node, seed, style=None, obstacles=()):
     return out, anchors, warnings
 
 
+def _anchor_dir(root, resolved, ref):
+    """World unit (x, y) an anchor faces (out of its owner), or None when it has no `dir`."""
+    plan_path, anchor_id = plan_parse_ref(ref)
+    n = len(plan_path)
+    for node, path in plan_iter(root):
+        if path[-n:] == plan_path:
+            for anchor in node.get("anchors", []):
+                if anchor.get("id") == anchor_id:
+                    if anchor.get("dir") is None:
+                        return None
+                    a = math.radians(float(anchor["dir"]) + resolved[path]["world"][3])
+                    return (math.cos(a), math.sin(a))
+    return None
+
+
+def _road_obstacles(root, resolved, grow):
+    """World outlines of every building and compound, each pushed `grow` metres outward: what a connecting path walks round."""
+    out = []
+    for node, path in plan_iter(root):
+        if node.get("type") not in ("building", "compound"):
+            continue
+        fp = plan_footprint({**node, "style": plan_pick_style(resolved[path]["style"], resolved[path]["seed"])})
+        if not fp or plan_polygon_problem(fp):
+            continue
+        wx, wy, _wz, wrot = resolved[path]["world"]
+        hull = _convex_hull(_poly_transform(fp, wx, wy, wrot))
+        cx, cy = sum(q[0] for q in hull) / len(hull), sum(q[1] for q in hull) / len(hull)
+        grown = []
+        for q in hull:                                   # square corners: four points round every vertex, then the hull
+            for dx, dy in ((grow, grow), (-grow, grow), (grow, -grow), (-grow, -grow)):
+                grown.append((q[0] + dx, q[1] + dy))
+        out.append(_convex_hull(grown))
+    return out
+
+
+def _road_route(a, b, dir_a, dir_b, width, obstacles):
+    """World (x, y) points from a to b: out of each anchor the way it faces, then round the `obstacles` (shortest way over their corners).
+    Just [a, b] when the straight line already leaves both anchors forwards and hits nothing, or when no way round exists."""
+    stub = width + 2.0
+    ends = []
+    for p, d in ((a, dir_a), (b, dir_b)):
+        ends.append((p[0] + d[0] * stub, p[1] + d[1] * stub) if d else (p[0], p[1]))
+    start, goal = ends
+    a2, b2 = (a[0], a[1]), (b[0], b[1])
+    boxes = [o for o in obstacles]
+
+    def clear(p, q):
+        if math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6:
+            return True
+        seg = _convex_hull(_edge_rect(p, q, 0.05))
+        return all(_convex_gap(seg, o) > 0.0 for o in boxes)
+    forwards = all(d is None or (o[0] - p[0]) * d[0] + (o[1] - p[1]) * d[1] > 0.0
+                   for p, o, d in ((a2, b2, dir_a), (b2, a2, dir_b)))
+    if forwards and clear(start, goal):
+        return [a2, b2]
+    pts = [start, goal] + [(q[0] + (0.2 if q[0] > sum(v[0] for v in o) / len(o) else -0.2),
+                            q[1] + (0.2 if q[1] > sum(v[1] for v in o) / len(o) else -0.2)) for o in boxes for q in o]
+    best, prev, todo = {0: 0.0}, {}, [(0.0, 0)]
+    while todo:
+        d, i = heapq.heappop(todo)
+        if i == 1:
+            break
+        if d > best[i]:
+            continue
+        for j, q in enumerate(pts):
+            nd = d + math.hypot(q[0] - pts[i][0], q[1] - pts[i][1])
+            if j != i and nd < best.get(j, 1e18) and clear(pts[i], q):
+                best[j], prev[j] = nd, i
+                heapq.heappush(todo, (nd, j))
+    if 1 not in prev:
+        return [a2, b2]
+    chain = [1]
+    while chain[-1] != 0:
+        chain.append(prev[chain[-1]])
+    route = [a2] + [pts[i] for i in reversed(chain)] + [b2]
+    out = [route[0]]
+    for q in route[1:-1]:
+        if math.hypot(q[0] - out[-1][0], q[1] - out[-1][1]) >= 1.5:
+            out.append(q)
+    while len(out) > 1 and math.hypot(b2[0] - out[-1][0], b2[1] - out[-1][1]) < 1.5:
+        out.pop()
+    return out + [b2]
+
+
 def _plan_connect_roads(root):
-    """Turns blocks that only have from/to anchor references into straight two-node road graphs (block-local)."""
+    """Turns blocks that only have from/to anchor references into road graphs (block-local): straight where that is clear,
+    otherwise out of each anchor the way it faces and round the buildings and yards in between."""
     resolved = plan_resolve(root)
     for node, path in plan_iter(root):
         params = node.get("params") or {}
@@ -10225,10 +10497,17 @@ def _plan_connect_roads(root):
         def local(pt):
             dx, dy = pt[0] - wx, pt[1] - wy
             return [round(dx * c - dy * s, 4), round(dx * s + dy * c, 4)]
+        width = float(params.get("road_width", PLAN_BLOCK_DEFAULTS["road_width"]))
+        route = _road_route(a, b, _anchor_dir(root, resolved, params["from"]), _anchor_dir(root, resolved, params["to"]),
+                            width, _road_obstacles(root, resolved, width / 2.0 + 0.5))
+        ids = ["from"] + ["via%d" % i for i in range(1, len(route) - 1)] + ["to"]
         node["params"] = dict(params)
-        node["params"]["road_graph"] = {"nodes": {"from": local(a), "to": local(b)}, "edges": [["from", "to"]]}
+        node["params"]["road_graph"] = {"nodes": {i: local(q) for i, q in zip(ids, route)}, "edges": [[i, j] for i, j in zip(ids, ids[1:])]}
         if abs(a[2] - wz) > 1e-6 or abs(b[2] - wz) > 1e-6:           # a path between plans on different heights slopes
-            node["params"]["road_graph"]["z"] = {"from": round(a[2] - wz, 4), "to": round(b[2] - wz, 4)}
+            run = [0.0]
+            for p_, q_ in zip(route, route[1:]):
+                run.append(run[-1] + math.hypot(q_[0] - p_[0], q_[1] - p_[1]))
+            node["params"]["road_graph"]["z"] = {i: round(a[2] - wz + (b[2] - a[2]) * d / max(run[-1], 1e-6), 4) for i, d in zip(ids, run)}
 
 
 def _block_obstacles(root, bpath):
@@ -19980,7 +20259,7 @@ def plan_new_example(scene, kind, existing_ids):
         hamlet.update(id="hamlet", transform={"x": 0.0, "y": 0.0, "z": 0.0, "rot": 0.0})
         hamlet["anchors"] = [{"id": "road", "kind": "road", "pos": [-26.0, -4.0, 0.0], "dir": 180.0, "width": 3.0, "level": 0}]
         farm = plan_new_example(scene, 'FARM', set())
-        farm.update(id="farm", transform={"x": -72.0, "y": -48.0, "z": 0.0, "rot": 25.0})
+        farm.update(id="farm", transform={"x": -72.0, "y": -48.0, "z": 0.0, "rot": 145.0})
         watch = plan_node("watch", "building", "tower", transform={"x": 62.0, "y": 44.0, "z": 0.0, "rot": 0.0},
                           params=plan_default_params(scene, PLAN_TOWER_PARAMS))
         path_ = plan_node("path", "block", "path", params={"from": "farm/gate", "to": "hamlet/road", "road_width": 3.0, "fill": []})

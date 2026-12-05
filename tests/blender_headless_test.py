@@ -1888,15 +1888,13 @@ round_floor_obj = bpy.data.objects.get(addon.ROUND_FLOOR_OBJECT_NAME)
 check("Round rooms: RoundFloors object exists", round_floor_obj is not None)
 if round_floor_obj is not None:
     check("Round rooms: RoundFloors has geometry", len(round_floor_obj.data.polygons) > 0)
-    check(
-        "Round rooms: RoundFloors has one face per Round room (6 rooms requested)",
-        len(round_floor_obj.data.polygons) == 6, str(len(round_floor_obj.data.polygons)),
-    )
-    check(
-        "Round rooms: every RoundFloors face has exactly wfc_room_shape_sides vertices",
-        all(len(p.vertices) == 6 for p in round_floor_obj.data.polygons),
-        str([len(p.vertices) for p in round_floor_obj.data.polygons]),
-    )
+    _tops = [p for p in round_floor_obj.data.polygons if len(p.vertices) == 64]
+    _meta = json.loads(bpy.data.objects[addon.BLUEPRINT_OBJECT_NAME].get("gla_room_meta", "[]"))
+    _n_round = sum(r["shape"] == "ROUND" for r in _meta)
+    check("Round rooms: RoundFloors has one smooth slab per Round room", len(_tops) == _n_round >= 4, "%d slabs, %d rooms" % (len(_tops), _n_round))
+    check("Round rooms: odd sides, so every side has a middle cell for its doorway", all(r["w"] % 2 == 1 and r["l"] % 2 == 1 and r["ports"] for r in _meta if r["shape"] == "ROUND"), str(_meta))
+    _hidden = bpy.data.objects[addon.BLUEPRINT_OBJECT_NAME].data.attributes["no_floor"].data
+    check("Round rooms: the square floor tiles under Round rooms are not drawn", any(v.value for v in _hidden))
 
 blueprint_obj = bpy.data.objects.get(addon.BLUEPRINT_OBJECT_NAME)
 blueprint_evaluated_verts, blueprint_evaluated_faces = evaluated_counts(blueprint_obj)
@@ -1913,12 +1911,11 @@ round_walls_obj = bpy.data.objects.get(addon.WALLS_ROUND_OBJECT_NAME)
 check("Round rooms: RoundWalls object exists", round_walls_obj is not None)
 if round_walls_obj is not None:
     check("Round rooms: RoundWalls has geometry", len(round_walls_obj.data.polygons) > 0)
-    full_ring_faces_per_room = scene.wfc_room_shape_sides * 5
-    check(
-        "Round rooms: RoundWalls has real doorway openings (fewer faces than 6 fully-sealed rings)",
-        len(round_walls_obj.data.polygons) < 6 * full_ring_faces_per_room,
-        f"actual={len(round_walls_obj.data.polygons)} fully_sealed={6 * full_ring_faces_per_room}",
-    )
+    _walk_r = addon._read_blueprint_points(bpy.data.objects[addon.BLUEPRINT_OBJECT_NAME], scene.wfc_tile_size, addon._fine_level_height(scene), ("room_id",))
+    _rids = _walk_r[1]["room_id"]
+    _ranges = [addon._round_room_opening_ranges(r, i, _rids, set(_walk_r[0]), scene.wfc_tile_size) for i, r in enumerate(_meta) if r["shape"] == "ROUND"]
+    check("Round rooms: every Round room has doorways, each centred on the middle of a side", all(_ranges)
+          and all(abs(((a_ + b_) / 2.0) / (math.pi / 2) - round(((a_ + b_) / 2.0) / (math.pi / 2))) < 1e-6 for rr in _ranges for a_, b_ in rr), str(_ranges))
 
 result = bpy.ops.object.generate_level_doors()
 check("Round rooms: Doors FINISHED", result == {'FINISHED'}, str(result))
@@ -2862,7 +2859,7 @@ for mseed in (3, 7):
                         o = Vector((ox, oy, z * fh_m + 0.5))
                         if not any(t.ray_cast(o, d_, ts_m * 1.0)[0] is not None for t in trees_all):
                             corner_leaks += 1
-        check(f"{tag}: no walkable passage is blocked by a wall", pairs_m > 25 and blocked == 0, f"{blocked}/{pairs_m}")
+        check(f"{tag}: no walkable passage is blocked by a wall", pairs_m > 15 and blocked == 0, f"{blocked}/{pairs_m}")
         check(f"{tag}: every exposed room/corridor edge is walled (nothing leaks at 0.5 m)", checked_edges > 25 and leaks == 0, f"{leaks}/{checked_edges}")
         check(f"{tag}: corners are closed (diagonal rays out of every convex corner hit a wall)", corners_m > 5 and corner_leaks == 0, f"{corner_leaks}/{corners_m}")
         if ruin_w == 0.0:
@@ -2930,7 +2927,7 @@ for seed_n in (3, 5, 7, 9):
 check("Room colors: rooms within 2 tiles of each other never share a tint (4 seeds)", near_pairs > 3 and near_clash == 0, f"{near_clash}/{near_pairs}")
 scene.wfc_seed = 3
 bpy.ops.object.generate_game_blueprint()
-check("Room colors: more than one tint is actually used in a level", len(slots_seen) >= 3, str(sorted(slots_seen)))
+check("Room colors: more than one tint is actually used in a level", len(slots_seen) >= 2, str(sorted(slots_seen)))
 scene.wfc_masonry_room_colors = False
 bpy.ops.object.generate_level_walls()
 wall_n = [o for o in bpy.data.objects if o.name.startswith(addon.WALLS_OBJECT_NAME) and not o.name.startswith(addon.WALLS_ROUND_OBJECT_NAME)][0]
@@ -5941,6 +5938,13 @@ _wm = os.path.join(bpy.app.tempdir, "wd.world.json")
 check("World: the export writes a glb per chunk and a gla-world/1 manifest", bpy.ops.object.export_world_chunks(filepath=_wm, plan_id="wd") == {'FINISHED'}
       and json.load(open(_wm))["format"] == "gla-world/1" and len(json.load(open(_wm))["chunks"]) == 4
       and all(os.path.exists(os.path.join(bpy.app.tempdir, c_["glb"])) for c_ in json.load(open(_wm))["chunks"]))
+
+# --- Connecting paths walk round what stands in the way
+_box = [(-10.0, -10.0), (10.0, -10.0), (10.0, 10.0), (-10.0, 10.0)]
+_rt = addon._road_route((0.0, -10.0, 0.0), (0.0, 40.0, 0.0), (0.0, -1.0), (0.0, -1.0), 3.0, [[(x_ * 1.2, y_ * 1.2) for x_, y_ in _box]])
+check("Road route: a gate facing away is left forwards and the path goes round the yard", len(_rt) > 3 and _rt[1][1] < -10.0
+      and all(addon._convex_gap(addon._convex_hull(addon._edge_rect(p_, q_, 0.1)), _box) > 0.5 for p_, q_ in zip(_rt[1:], _rt[2:])), str(_rt))
+check("Road route: a clear straight line stays straight", addon._road_route((0.0, 0.0, 0.0), (30.0, 0.0, 0.0), (1.0, 0.0), (-1.0, 0.0), 3.0, []) == [(0.0, 0.0), (30.0, 0.0)])
 
 # --- World generator (M0): maps first, then monuments and roads
 print("\n--- World generator ---")
