@@ -18001,14 +18001,85 @@ def _wg_maps(h_raw, res, seed, area_km2, dry=None):
     return dict(h=h, hydro=hydro, slope=slope, lake_label=lake_label, lake_levels=lake_levels, water_dist=water_dist, biome=biome)
 
 
-def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, area_km2=0.05):
+def wg_strata(h, res, seed, sharp=3.0, step=6.0, warp=8.0):
+    """Rock layers: the land is bent into steps `step` metres thick (flat ledges, steep risers; higher `sharp` = sharper), the layers rising and falling by `warp` metres.
+    Never raises the ground. Sea cells are left alone. Adapted from heightmap-level-generator (c) 2026 Michael Marker, MIT."""
+    import numpy as np
+    off = (_wg_fbm(h.shape[0], max(2, int(h.shape[0] * res / 150.0)), seed + 67, 2) - 0.5) * 2.0 * warp
+    q = (h + off) / step
+    t = (np.floor(q) + (q - np.floor(q)) ** (1.0 + sharp)) * step - off
+    return np.where(h > 0.0, np.maximum(t, np.minimum(h, 0.2)), h)
+
+
+def wg_erode(h, res, strength=0.5, iterations=300, scree=65.0):
+    """Rain and scree on a height field: hydraulic erosion with virtual pipes (Mei et al. 2007) cuts gullies and lays debris down, thermal erosion lets slopes steeper than `scree`
+    degrees slide. `strength` 0..1. Sea cells are not changed. Deterministic. Adapted from heightmap-level-generator (c) 2026 Michael Marker, MIT (erosion.wgsl)."""
+    import numpy as np
+    f32 = np.float32
+    b = h.astype(f32)
+    n, m = b.shape
+    dt, rain, keep, dissolve, deposit = 0.1, 0.0005, 0.99, 0.3, 0.02
+    cap, depth_ref, depth_max = 0.05 * float(strength), 0.01, 0.3
+    talus = math.tan(math.radians(min(scree, 89.0))) * res
+    area, pipe = res * res, 9.81 * res
+    water, sed = np.zeros_like(b), np.zeros_like(b)
+    flux = np.zeros((4, n, m), f32)                                       # outflow to -x, +x, -y, +y
+
+    def shifted(a, dy, dx, fill):
+        """The value of the neighbour at (+dy, +dx) in every cell; `fill` (array or number) outside."""
+        out = np.array(np.broadcast_to(fill, a.shape), dtype=f32)
+        out[max(-dy, 0):n - max(dy, 0), max(-dx, 0):m - max(dx, 0)] = a[max(dy, 0):n - max(-dy, 0), max(dx, 0):m - max(-dx, 0)]
+        return out
+
+    sides = ((0, -1), (0, 1), (-1, 0), (1, 0))
+    for _ in range(int(iterations)):
+        d0 = water + f32(rain)
+        surf = b + d0
+        for k, (dy, dx) in enumerate(sides):
+            flux[k] = np.maximum(0.0, flux[k] * keep + dt * pipe * (surf - shifted(surf, dy, dx, b)))
+        total = flux.sum(0)
+        flux *= np.where(total > 0, np.minimum(1.0, d0 * area / np.maximum(total * dt, 1e-12)), 1.0)
+        out = flux.sum(0)
+        inflow = [shifted(flux[o], dy, dx, 0.0) for o, (dy, dx) in zip((1, 0, 3, 2), sides)]   # from -x, +x, -y, +y
+        d1 = np.maximum(d0 + dt * (sum(inflow) - out) / area, 0.0)
+        dm = 0.5 * (d0 + d1)
+        speed = np.where(dm > 1e-4, np.hypot(inflow[0] - flux[0] + flux[1] - inflow[1], inflow[2] - flux[2] + flux[3] - inflow[3]) * 0.5 / (res * np.maximum(dm, 1e-4)), 0.0)
+        gy, gx = np.gradient(b, res)
+        s2 = gx * gx + gy * gy
+        carry_cap = cap * np.maximum(np.sqrt(s2 / (1.0 + s2)), 0.05) * speed * np.minimum(d1 / depth_ref, 1.0) * np.maximum(1.0 - d1 / depth_max, 0.0)
+        diff = carry_cap - sed
+        move = np.where(diff > 0, dissolve, deposit) * diff
+        eroded, sed = b - move, sed + move
+        share = np.where(d0 > 0, dt / (np.maximum(d0, 1e-12) * area), 0.0)
+        moved = sed * share
+        sed = sed * (1.0 - out * share) + sum(shifted(moved * flux[o], dy, dx, 0.0) for o, (dy, dx) in zip((1, 0, 3, 2), sides))
+        water = d1 * (1.0 - 0.05 * dt)
+        slide = np.zeros_like(b)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy or dx:
+                    hn = shifted(eroded, dy, dx, eroded)
+                    lim = talus * math.hypot(dx, dy)
+                    slide += np.maximum(hn - eroded - lim, 0.0) - np.maximum(eroded - hn - lim, 0.0)
+        b = eroded + 0.05 * slide
+    land = h > 0.0
+    worn = h + _wg_blur((b + sed).astype(float) - h, 2)                    # smoothed change: raw pipe gullies stripe along the grid
+    return np.where(land, np.maximum(worn, np.minimum(h, 0.2)), h)
+
+
+def generate_world(size=2000.0, res=4.0, seed=1, monuments=True, roads=True, area_km2=0.05, erosion=0.0, strata=0.0, erosion_iterations=300):
     """A whole island as data. size in metres (a square), res = metres per map cell. Returns dict(size, res, seed, height, slope, biome, river, lake, acc, water_dist,
     monuments, roads). Deterministic for a seed. Monuments come first: their sites are chosen on a first pass of the maps, the ground is levelled under each real footprint (`pad`
-    height stored on it) in the raw height field, and only then are rivers, lakes, biomes and roads worked out -- so the water flows round the places instead of through them."""
+    height stored on it) in the raw height field, and only then are rivers, lakes, biomes and roads worked out -- so the water flows round the places instead of through them.
+    `strata` (0..10) steps the land into rock layers and `erosion` (0..1) wears it with rain and scree before all of that; both 0 = off (the same world as before)."""
     import numpy as np
     if not 400.0 <= size <= 8000.0 or not 1.0 <= res <= 16.0:
         raise PlanError("world size must be 400..8000 m and res 1..16 m")
     h_raw = wg_height(size, res, seed)
+    if strata > 0.0:
+        h_raw = wg_strata(h_raw, res, seed, strata)
+    if erosion > 0.0:
+        h_raw = wg_erode(h_raw, res, min(erosion, 1.0), erosion_iterations)
     m1 = _wg_maps(h_raw, res, seed, area_km2)
     mons = wg_place_monuments(m1["h"], m1["slope"], m1["biome"], m1["hydro"], m1["water_dist"], res, seed) if monuments else []
     maps = m1
@@ -18287,12 +18358,12 @@ def _gltf_shrink_images(max_px=512):
 
 
 def _gltf_restore_images(undo):
-    seen = set()
-    for nd, img, cp in undo:
+    copies = {}
+    for nd, img, cp in undo:                                              # point every node back first: a removed copy cannot be read
         nd.image = img
-        if cp.name not in seen:
-            seen.add(cp.name)
-            bpy.data.images.remove(cp)
+        copies[cp.as_pointer()] = cp
+    for cp in copies.values():
+        bpy.data.images.remove(cp)
 
 
 def world_export_chunks(context, w, built, folder):

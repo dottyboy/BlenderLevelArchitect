@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Erosion and rock layers in the world generator**: `generate_world(..., erosion=0..1, strata=0..10)` (`tools/generate_world.py --erosion=0.6 --strata=3`). Rain cuts gullies and lays debris down (virtual-pipe hydraulic plus thermal erosion), strata step the land into ledges; both are off by default, so existing seeds give the same worlds. Adapted from [heightmap-level-generator](https://github.com/m-w-marker/heightmap-level-generator) (c) 2026 Michael Marker, MIT.
 - **Lighter world chunks**: the export swaps every image larger than 512 px for a scaled copy while it writes the glTF (the style packs' 1024 x 887 albedo and normal maps made a rock-city chunk 42 MB; now 14 MB), and the originals are put back afterwards.
 - **Closed corners on houses**: the south and north wall runs cover the corner squares and their ends were left open, so the inside of the wall showed from the side; they are capped now (houses and the tower-style `_sw_wall`).
 - **Monuments first, with real footprints**: `generate_world` now picks the monument sites on a first pass of the maps, levels the ground under each *real* footprint (radii measured from the built plans: town 100 m, mansion 78 m, castle 26 m ... tower 8 m, flat all the way out to the radius, blending away over half a radius) in the raw height field, and only then works out rivers, lakes, biomes and roads. Water flows round the places instead of through them, nothing stands half on a slope, and large places are no longer rejected by one steep cell (the 90th percentile of the slope decides).

@@ -5998,6 +5998,15 @@ check("World gen: the manifest is JSON and lists every monument and road", json.
 _wd = os.path.join(bpy.app.tempdir, "wg_out")
 _files = addon.world_write(wgw, _wd)
 check("World gen: the maps and the manifest are written (16-bit height, biome colours, overview)", all(os.path.getsize(os.path.join(_wd, f_)) > 100 for f_ in _files) and len(_files) == 5 and os.path.getsize(os.path.join(_wd, "height.f32")) == 4 * wgw["height"].size)
+_h0 = addon.wg_height(800.0, 8.0, 3)
+_he = addon.wg_erode(_h0, 8.0, 0.8, 100)
+_hs = addon.wg_strata(_h0, 8.0, 3, 3.0)
+check("World erosion: it changes the land, leaves the sea alone, keeps land above water, and is deterministic", _np3.isfinite(_he).all() and 0.1 < float(_np3.abs(_he - _h0)[_h0 > 0].mean()) < 8.0
+      and _np3.array_equal(_he[_h0 <= 0], _h0[_h0 <= 0]) and (_he[_h0 > 0] > 0).all() and _np3.array_equal(_he, addon.wg_erode(_h0, 8.0, 0.8, 100)))
+check("World strata: layers only lower the land and leave the sea alone", (_hs <= _h0 + 1e-9).all() and _np3.array_equal(_hs[_h0 <= 0], _h0[_h0 <= 0]) and (_hs[_h0 > 0] > 0).all() and not _np3.array_equal(_hs, _h0))
+_we = addon.generate_world(1600.0, 8.0, 5, erosion=0.6, strata=2.0, erosion_iterations=100)
+check("World gen: an eroded world still has level monuments and roads", len(_we["monuments"]) >= 3 and len(_we["roads"]) >= len(_we["monuments"]) - 1
+      and all(abs(float(_we["height"][int(round(p_["y"] / 8.0 + (_we["height"].shape[0] - 1) / 2.0)), int(round(p_["x"] / 8.0 + (_we["height"].shape[0] - 1) / 2.0))]) - p_["pad"]) < 0.6 for p_ in _we["monuments"]))
 try:
     addon.generate_world(100.0, 4.0, 1)
     check("World gen: a too small world is refused", False)
