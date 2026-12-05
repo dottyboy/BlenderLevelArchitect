@@ -460,17 +460,80 @@ godot --path examples/godot_dungeon_demo
 
 ## Animations
 
-**Animations** mode turns clips you downloaded yourself into one GLB library for the game. The add-on ships **no** animation files and downloads nothing.
+**Animations** mode turns clips you downloaded yourself into GLB libraries for the game. The add-on ships **no** animation files and downloads nothing.
 
-1. Make a folder for your animations, outside any repository you share, and pick it as **Folder**.
-2. Choose a **Clip set** (Shooter, RTS infantry) and press **Check Downloads**. The first time this creates `downloads/`; the report `NEEDED_<set>.md` lists what is missing and what to search for.
-3. Download the clips from [mixamo.com](https://www.mixamo.com) with your own account (*FBX Binary*, *Without Skin*, 30 fps) and put the zips or `.fbx` files into `downloads/`. Press **Check Downloads** again.
-4. Pick a character `.fbx` as **Skeleton** and press **Build Animation Library**. The result is `library/<set>.glb`, one animation per clip, named as in the set.
+### 1. Make the animation folder
 
-`clean/` is rebuilt from `downloads/` every time, so edit copies elsewhere. **Walk and run in place** removes the travel from walk, run and sprint clips. Own sets go into `clips.json` in the folder:
-`{"SHOOTER": [["wave", ["loose/waving", "waving"], "Waving"]]}` (clip name, accepted `group/file` or file names, search hint); such an entry replaces the whole built-in set.
+Create a folder **outside any repository or shared project**, for example `Animations`. In Blender pick **Animations** mode, choose that folder as **Folder** and press **Check Downloads** once. It creates `downloads/` inside.
 
-Check the licence of whatever you download. Mixamo clips may be used in a game, but not passed on as files.
+```
+Animations/
+  downloads/          you fill this: .zip packs and .fbx files, sub-folders allowed
+  clean/              made by the add-on from downloads/ (do not edit)
+  library/            the finished .glb libraries
+  NEEDED_<set>.md     what a clip set still misses
+  LIBRARIES.md        what "Everything" put where
+  clips.json          optional, your own clip lists
+```
+
+### 2. Download from Mixamo
+
+Sign in at [mixamo.com](https://www.mixamo.com) with your own (free Adobe) account.
+
+**The skeleton (once):** *Characters* tab, pick a character (for example *X Bot*), **Download**, format *FBX Binary (.fbx)*, pose *T-pose*. Keep it anywhere; it is the file you give as **Skeleton**. Use clips downloaded for the same character.
+
+**A pack:** *Animations* tab, search for the pack (for example *Pro Rifle Pack*), **Download**. You get a zip. Put it into `downloads/` as it is and **do not rename it**: the pack's name is how the clip sets find their clips (watch for a browser adding `(1)`).
+
+**A single clip:** search for it, **Download** with format *FBX Binary*, skin *Without Skin*, 30 frames per second, no keyframe reduction. Tick *In Place* where it is offered. Keep the file name Mixamo gives it.
+
+### 3. Check what you have
+
+Pick a **Clip set** and press **Check Downloads**.
+
+| clip set | what it builds | needs |
+|---|---|---|
+| **Shooter** | `library/shooter.glb`: idle, aim, walk and run in four directions, sprint, jump, crouch, deaths, hang, climb | *Pro Rifle Pack*, *Hanging Idle*, *Climbing Up Wall* |
+| **RTS infantry** | `library/rts_infantry.glb`: idle, walk, run, aim, crouch, deaths, cheer, salute | *Pro Rifle Pack*, *Cheering*, *Salute* |
+| **Everything** | one library per pack or sub-folder, with every clip | nothing in particular |
+
+For the first two, `NEEDED_<set>.md` lists each missing clip with what to search for. Download, add to `downloads/`, check again. Names must match exactly; nothing is guessed.
+
+### 4. Build
+
+Pick your character `.fbx` as **Skeleton**, decide about **Walk and run in place** and press **Build Animation Library**. Blender is busy until it finishes: a clip set takes seconds, **Everything** with hundreds of clips several minutes. Your scene is left as it was.
+
+* Missing clips do not stop a set: it is built from what is there.
+* Of two identical files in one group only one is used; where there is an in-place and a travelling version of a clip, the in-place one wins.
+* **Walk and run in place** removes the steady travel from clips whose names start with `walk`, `run`, `sprint` or `crouch_walk`; the game moves the character itself. Falls, deaths and jumps keep their movement.
+* **Everything** skips files without an animation (for example a character in T-pose) and lists them in `LIBRARIES.md`.
+
+### 5. Use the library
+
+* **On a generated character:** **Models** mode > **Humanoid**, pick the `.glb` as **Library**, press **Add Animations**. Large libraries take long to retarget; pick the one you need.
+* **In Godot:** copy the `.glb` into your project. It holds a skeleton and one animation per clip, named as in the set, in an `AnimationPlayer`. Set looping for walk, run and idle in Godot's import settings.
+* **Look inside in Blender:** *File > Import > glTF 2.0*.
+
+### Your own clip lists
+
+`clips.json` in the animation folder replaces a built-in set:
+
+```json
+{"SHOOTER": [["idle", ["pro_rifle_pack/idle"], "Pro Rifle Pack: idle"],
+             ["wave", ["loose/waving", "waving"], "Waving"]]}
+```
+
+Each entry: the clip's name in the game, accepted files (`group/file` or just a file name), what to search for. Group and file names are written in lower case with `_` for spaces, as in `clean/`; single files directly in `downloads/` are the group `loose`.
+
+### When something goes wrong
+
+| problem | what to do |
+|---|---|
+| a clip is "missing" although you downloaded it | compare with the name in `clean/`; the pack zip may have been renamed |
+| *No skeleton* / *No animation* | the file is a model without animation, or damaged; download it again |
+| the character's limbs twist in the library | the clips were made for another character than the **Skeleton** |
+| *clean/ was not made by this add-on* | you have your own `clean` folder there; move it away |
+
+Check the licence of whatever you download. Mixamo clips may be used in a game, but not passed on as files, so do not put the folder into a public repository.
 
 ## Models: characters and vehicles
 

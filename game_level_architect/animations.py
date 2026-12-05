@@ -45,7 +45,8 @@ CLIP_SETS = {
     ),
 }
 _SET_ITEMS = (('SHOOTER', "Shooter", "Third-person action with a rifle"),
-              ('RTS_INFANTRY', "RTS infantry", "Foot soldiers of a strategy game"))
+              ('RTS_INFANTRY', "RTS infantry", "Foot soldiers of a strategy game"),
+              ('ALL', "Everything", "Every download: one library per pack, no clip list"))
 _MAX_FBX_BYTES = 200 * 1024 * 1024
 _LOCOMOTION = ("walk", "run", "sprint", "crouch_walk")          # loops the game moves itself
 
@@ -181,6 +182,19 @@ def _fcurves(action):
     return list(action.fcurves)
 
 
+def _short_names(names):
+    """{name: unique name of at most 63 characters}: Blender cuts longer ones, and equal tracks merge into one."""
+    out, used = {}, set()
+    for name in sorted(names):
+        short, number = name[:63], 1
+        while short in used:
+            number += 1
+            short = "%s_%d" % (name[:62 - len(str(number))], number)
+        used.add(short)
+        out[name] = short
+    return out
+
+
 def _keep_in_place(action, rig):
     """Takes the steady travel over the ground out of the hips; the sway and the bobbing stay."""
     hips = next((b for b in rig.data.bones if b.name.split(":")[-1] == "Hips"), None)
@@ -207,8 +221,9 @@ def _keep_in_place(action, rig):
         curve.update()
 
 
-def build_library(context, rig_path, clips, out_path, in_place=True):
-    """One GLB: the rig's skeleton with an animation per clip. -> names written. The scene is left as it was."""
+def build_library(context, rig_path, clips, out_path, in_place=True, skipped=None):
+    """One GLB: the rig's skeleton with an animation per clip. -> names written. The scene is left as it was.
+    A file without a skeleton or an animation stops the build, unless a `skipped` list is given to collect them."""
     if not clips:
         raise ValueError("No clips to build")
     scene = context.scene
@@ -224,15 +239,23 @@ def build_library(context, rig_path, clips, out_path, in_place=True):
         rig.animation_data_clear()
         rig.animation_data_create()
         bones = {b.name.split(":")[-1]: b.name for b in rig.data.bones}
+        titles = _short_names(clips)
         for name in sorted(clips):
             seen = _snapshot()
-            source = _import_armature(clips[name])
+            try:
+                source = _import_armature(clips[name])
+                if not (source.animation_data and source.animation_data.action):
+                    raise ValueError("No animation in %s" % os.path.basename(clips[name]))
+            except (ValueError, RuntimeError):
+                scene.render.fps = fps
+                _remove_new(seen)
+                if skipped is None:
+                    raise
+                skipped.append(name)
+                continue
             clip_fps = scene.render.fps                      # the importer takes over the file's frame rate
             scene.render.fps = fps
-            action = source.animation_data.action if source.animation_data else None
-            if action is None:
-                _remove_new(seen)
-                raise ValueError("No animation in %s" % os.path.basename(clips[name]))
+            action = source.animation_data.action
             for curve in _fcurves(action):                   # "mixamorig1:Hips" and the like -> the rig's own names
                 match = re.match(r'pose\.bones\["([^"]+)"\](.*)', curve.data_path)
                 if match:
@@ -241,17 +264,18 @@ def build_library(context, rig_path, clips, out_path, in_place=True):
                         curve.data_path = 'pose.bones["%s"]%s' % (own, match.group(2))
             if in_place and name.startswith(_LOCOMOTION):
                 _keep_in_place(action, rig)
-            action.name = name
+            title = titles[name]
+            action.name = title
             track = rig.animation_data.nla_tracks.new()
-            track.name = name
-            strip = track.strips.new(name, int(action.frame_range[0]), action)
+            track.name = title
+            strip = track.strips.new(title, int(action.frame_range[0]), action)
             if hasattr(strip, "action_slot") and action.slots:
                 strip.action_slot = action.slots[0]
             if clip_fps != fps:
                 strip.scale = fps / clip_fps
             seen["actions"].add(action)
             _remove_new(seen)
-            written.append(name)
+            written.append(title)
         for obj in context.view_layer.objects:
             obj.select_set(obj == rig)
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
@@ -264,6 +288,22 @@ def build_library(context, rig_path, clips, out_path, in_place=True):
             obj.select_set(True)
         context.view_layer.objects.active = active
     return written
+
+
+def build_all(context, rig_path, found, library_dir, in_place=True):
+    """One GLB per download group (pack), every file in it. -> ({group: names}, [files skipped])."""
+    groups = {}
+    for key, path in found.items():
+        group, name = key.split("/", 1)
+        groups.setdefault(group, {})[name] = path
+    done, skipped = {}, []
+    for group, clips in sorted(groups.items()):
+        bad = []
+        try:
+            done[group] = build_library(context, rig_path, clips, os.path.join(library_dir, group + ".glb"), in_place, skipped=bad)
+        finally:
+            skipped += [group + "/" + name for name in bad]
+    return done, skipped
 
 
 def _folder(scene):
@@ -292,6 +332,10 @@ class OBJECT_OT_GLAAnimCheck(bpy.types.Operator):
         try:
             folder = _folder(context.scene)
             os.makedirs(os.path.join(folder, "downloads"), exist_ok=True)
+            if context.scene.gla_anim_set == 'ALL':
+                found = organize(folder)
+                self.report({'INFO'}, "%d clips in %d packs" % (len(found), len({k.split("/")[0] for k in found})))
+                return {'FINISHED'}
             _folder_, have, missing = _collect(context.scene)
         except _ERRORS as exc:
             self.report({'ERROR'}, str(exc))
@@ -311,6 +355,14 @@ class OBJECT_OT_GLAAnimBuild(bpy.types.Operator):
             rig = bpy.path.abspath(scene.gla_anim_rig)
             if not os.path.isfile(rig):
                 raise ValueError("Pick a character .fbx for the skeleton")
+            if scene.gla_anim_set == 'ALL':
+                folder = _folder(scene)
+                done, skipped = build_all(context, rig, organize(folder), os.path.join(folder, "library"), scene.gla_anim_in_place)
+                with open(os.path.join(folder, "LIBRARIES.md"), "w", encoding="utf-8") as handle:
+                    handle.write("\n\n".join("## %s.glb (%d)\n\n%s" % (g, len(n), ", ".join(n)) for g, n in done.items()))
+                    handle.write("\n\nSkipped (no animation): %s\n" % (", ".join(skipped) or "none"))
+                self.report({'INFO'}, "%d libraries, %d animations, %d files skipped" % (len(done), sum(map(len, done.values())), len(skipped)))
+                return {'FINISHED'}
             folder, have, missing = _collect(scene)
             out = os.path.join(folder, "library", scene.gla_anim_set.lower() + ".glb")
             written = build_library(context, rig, have, out, scene.gla_anim_in_place)

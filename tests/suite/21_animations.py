@@ -100,5 +100,22 @@ check("Animations: a walk loop stays in place and keeps its bobbing",
       str([_ip_c[i].evaluate(f) for i in range(3) for f in (6, 11)]))
 bpy.data.actions.remove(_ip_act)
 bpy.data.objects.remove(_ip_rig)
+_an_skipped = []
+_an_ok = addon.build_library(bpy.context, os.path.join(_an_dir, "bot.fbx"), {"bad": os.path.join(_an_dir, "bot.fbx"), "good": os.path.join(_an_dir, "a.fbx")},
+                             os.path.join(_an_dir, "library", "part.glb"), skipped=_an_skipped)
+check("Animations: a file without an animation can be skipped and named", _an_ok == ["good"] and _an_skipped == ["bad"], str((_an_ok, _an_skipped)))
+scene.gla_anim_folder, scene.gla_anim_rig, scene.gla_anim_set = _an_dir, os.path.join(_an_dir, "bot.fbx"), 'ALL'
+shutil_.copy(os.path.join(_an_dir, "bot.fbx"), os.path.join(_an_dir, "downloads", "t pose.fbx"))
+check("Animations: Everything builds one library per pack and names what it skipped",
+      bpy.ops.object.gla_anim_check() == {'FINISHED'} and bpy.ops.object.gla_anim_build() == {'FINISHED'}
+      and all(os.path.exists(os.path.join(_an_dir, "library", n + ".glb")) for n in ("loose", "pro_rifle_pack"))
+      and "loose/t_pose" in open(os.path.join(_an_dir, "LIBRARIES.md")).read())
+_an_long = {("mocap_take_" + "x" * 70 + tail): os.path.join(_an_dir, "a.fbx") for tail in ("_one", "_two", "_three")}
+_an_titles = addon.build_library(bpy.context, os.path.join(_an_dir, "bot.fbx"), _an_long, os.path.join(_an_dir, "library", "long.glb"))
+with open(os.path.join(_an_dir, "library", "long.glb"), "rb") as _f:
+    _glb = _f.read()
+_an_names = sorted(a["name"] for a in json.loads(_glb[20:20 + int.from_bytes(_glb[12:16], "little")])["animations"])
+check("Animations: long names stay apart", _an_names == sorted(_an_titles) and len(set(_an_names)) == 3, str(_an_names))
+scene.gla_anim_set = 'SHOOTER'
 scene.gla_anim_folder = scene.gla_anim_rig = ""
 shutil_.rmtree(_an_dir)
