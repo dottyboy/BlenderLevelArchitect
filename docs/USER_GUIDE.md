@@ -8,6 +8,12 @@ Contents: [Work modes](#work-modes-and-the-workspace) · [Building a level](#bui
 [Plans: sites, villages, towns](#plans-sites-villages-towns) · [World generator](#world-generator) ·
 [Exporting](#exporting) · [Tips](#tips)
 
+## Installing and updating
+
+See [Install](../README.md#install) for the steps.
+
+**Something missing after installing or updating?** If a mode, button or panel is not there, save your work, **close Blender and start it again**: a running Blender can keep the old version loaded. Still missing: check that **Game Level Architect** is enabled under **Edit > Preferences > Add-ons**. The add-on is installed per Blender version, so install it in each one you use.
+
 ## Work modes and the workspace
 
 | Mode | What it holds | Sidebar |

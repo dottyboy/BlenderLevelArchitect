@@ -50,6 +50,8 @@ Everything is procedural, seeded and reproducible, comes with real doors, window
 2. In Blender: **Edit > Preferences > Add-ons > Install from Disk…** and pick the zip. Enable **Game Level Architect**.
 3. Open the 3D Viewport sidebar (**N**) and find the **Level Architect** tab. Pick a work mode there, or press **Open Level Architect Workspace**.
 
+**Something missing after installing or updating?** If a mode, button or panel is not there, save your work, **close Blender and start it again**: a running Blender can keep the old version loaded. Still missing: check that **Game Level Architect** is enabled under **Edit > Preferences > Add-ons**. The add-on is installed per Blender version, so install it in each one you use.
+
 Requires **Blender 4.2 LTS or newer** (tested on 4.2.21, 5.2.2 and 5.3.0). The bundled `Textures/` folder is part of the add-on package.
 
 ## Quick start
