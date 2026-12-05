@@ -39,19 +39,6 @@ In **Export** mode, **Game-Ready (LOD + collision)** writes everything visible (
 
 Collision meshes keep the shape of what you see, so brick walls give heavy collision. The scene itself is not changed.
 
-## Game-ready export
-
-**Export** mode > **Game-Ready (LOD + collision)** writes whatever is visible (or only the selection), from any mode, into one
-`.glb`:
-
-| Setting | Effect |
-|---|---|
-| Collision | *Godot*: nodes ending `-colonly` become static collision on import. *Suffix _col*: separate meshes for you to pick out in another engine. Doors, torches, grass and water get none. |
-| LOD levels | Meshes of 200 triangles or more get copies with 50 % and 25 % of the triangles, named `_LOD0`, `_LOD1`, `_LOD2`. |
-
-The LODs are made by plain edge collapse, so look at the farthest one before using it up close. Brick-by-brick masonry keeps
-nearly all its triangles in the collision mesh. The scene itself is not changed.
-
 ## Building a level
 
 The steps build on each other's output, in order. Steps 2–5 can each be re-run on their own after tweaking their

@@ -37,7 +37,6 @@ the single file it was split from. A module imports only from modules listed abo
 | `plan_ops.py` | Plan, tilemap, ink blockout and world chunk operators. |
 | `export.py` | Game and castle package export. |
 | `ui.py` | UI helpers, property groups and panels. |
-| `game_ready.py` | Export with LODs and collision meshes. |
 | `game_ready.py` | Game-ready export: LODs and collision meshes. |
 | `modes.py` | Work modes, the Level Architect workspace and the world generator panel. |
 | `__init__.py` | `bl_info`, `register()` / `unregister()`; re-exports every name. |

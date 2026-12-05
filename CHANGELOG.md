@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-- **Game-ready export** (Export mode): the visible or selected meshes of any mode as one glTF with LOD copies (`_LOD0/1/2`, 100 / 50 / 25 % triangles) and collision meshes (Godot `-colonly`, or a `_col` suffix); the scene is not changed.
 - **Game-ready export** (Export mode): one glTF of everything visible or selected, with LOD copies (`_LOD0/1/2`, 100/50/25 % triangles, meshes of 200+ triangles) and simplified collision meshes (`-colonly` for Godot, or `_col`; doors, torches, grass and water get none). Works on temporary copies, so the scene is unchanged.
 - **Work modes**: a switch in the 3D View header and at the top of the sidebar panel — Level, Structures, Plans, World, Export — shows only that mode's tools.
 - **Level Architect workspace**: made on demand from the current workspace; its Properties editor (Tool tab) holds the mode switch and the mode's main actions in the order they are used.
