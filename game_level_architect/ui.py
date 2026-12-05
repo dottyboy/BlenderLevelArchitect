@@ -336,19 +336,30 @@ class VIEW3D_PT_GameLevelArchitect(bpy.types.Panel):
         scene = context.scene
         layout = self.layout
 
-        col = layout.column(align=True)
-        col.label(text="Presets")
-        preset_items = list(PRESET_LABELS.items())
-        for k in range(0, len(preset_items), 2):
-            row = col.row(align=True)
-            for preset_key, label in preset_items[k:k + 2]:
-                op = row.operator("object.apply_level_architect_preset", text=label)
-                op.preset = preset_key
+        mode = scene.gla_mode
+        modes = layout.grid_flow(row_major=True, columns=3, even_columns=True, even_rows=True, align=True)
+        modes.prop(scene, "gla_mode", expand=True)
+        if not (context.workspace and context.workspace.get("gla_workspace")):
+            layout.operator("object.gla_workspace", text="Open Level Architect Workspace", icon='WORKSPACE')
         layout.separator()
+        if mode in ('PLANS', 'WORLD'):
+            return                                           # their sub-panels follow
 
-        tabs = layout.grid_flow(row_major=True, columns=3, even_columns=True, even_rows=True, align=True)
-        tabs.prop(scene, "wfc_active_tab", expand=True)
-        layout.separator()
+        if mode == 'LEVEL':
+            col = layout.column(align=True)
+            col.label(text="Presets")
+            preset_items = list(PRESET_LABELS.items())
+            for k in range(0, len(preset_items), 2):
+                row = col.row(align=True)
+                for preset_key, label in preset_items[k:k + 2]:
+                    op = row.operator("object.apply_level_architect_preset", text=label)
+                    op.preset = preset_key
+            layout.separator()
+
+            tabs = layout.grid_flow(row_major=True, columns=2, even_columns=True, even_rows=True, align=True)
+            for tab in ('SETUP', 'WALLS', 'CONNECTIONS', 'PROPS'):
+                tabs.prop_enum(scene, "wfc_active_tab", tab)
+            layout.separator()
         if scene.wfc_active_tab in ('SETUP', 'WALLS', 'CONNECTIONS', 'PROPS'):
             all_row = layout.row(align=True)
             all_row.scale_y = 1.2
@@ -768,6 +779,10 @@ class VIEW3D_PT_GLAPlans(bpy.types.Panel):
     bl_category = 'Level Architect'
     bl_label = "Plans"
     bl_parent_id = "VIEW3D_PT_GameLevelArchitect"
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene.gla_mode == 'PLANS'
 
     def draw(self, context):
         layout = self.layout

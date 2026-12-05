@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Work modes**: a switch in the 3D View header and at the top of the sidebar panel — Level, Structures, Plans, World, Export — shows only that mode's tools.
+- **Level Architect workspace**: made on demand from the current workspace; its Properties editor (Tool tab) holds the mode switch and the mode's main actions in the order they are used.
+- **World generator panel**: size, cell, seed, chunks, erosion, rock strata, river meander, monuments and ink look, with **Generate World** (replaces the previous one) and **Export World**.
+- **Code split into the `game_level_architect/` package** (was one file); the install zip works as before. The checks are split into `tests/suite/`.
+
 ## 0.66.0 — better round rooms, eroded worlds, meandering rivers
 
 - **Meandering rivers**: `generate_world(..., meander=0..1)` (`--meander=0.8`) bends the world's rivers, more on flat ground, with tributaries staying joined; off by default.

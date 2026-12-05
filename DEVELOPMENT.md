@@ -37,6 +37,7 @@ the single file it was split from. A module imports only from modules listed abo
 | `plan_ops.py` | Plan, tilemap, ink blockout and world chunk operators. |
 | `export.py` | Game and castle package export. |
 | `ui.py` | UI helpers, property groups and panels. |
+| `modes.py` | Work modes, the Level Architect workspace and the world generator panel. |
 | `__init__.py` | `bl_info`, `register()` / `unregister()`; re-exports every name. |
 
 The ink-style flags (`_ACTIVE_SKIN`, `_INK_PAPER`, `_INK_IMAGES`) live in `styles.py`; other

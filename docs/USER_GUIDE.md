@@ -17,6 +17,16 @@ Contents: [Building a level](#building-a-level) · [Walls and materials](#walls-
 
 ---
 
+## Work modes and the workspace
+
+The add-on has five **work modes**: *Level* (dungeons), *Structures* (tower, castle), *Plans* (houses, villages, cities,
+terrain), *World* (islands) and *Export*. Switch with the buttons at the top of the sidebar panel or the drop-down in the 3D
+View header; the sidebar shows only that mode's tools.
+
+**Open Level Architect Workspace** (sidebar, or the icon beside the header drop-down) makes a workspace of that name. Its
+lower right editor (Properties, Tool tab) holds the mode switch and the mode's main actions in order, so the steps are one
+click away while the sidebar holds the settings.
+
 ## Building a level
 
 The steps build on each other's output, in order. Steps 2–5 can each be re-run on their own after tweaking their
@@ -348,7 +358,9 @@ A block's `infill` (for example `"infill": 2.0`) places extra houses between the
 ## World generator
 
 An island world made as maps first: height, rivers, lakes, biomes, then the add-on's towns, castles, farms and other places on
-levelled ground, joined by roads. It has **no panel yet**; run it from the command line in the repo folder:
+levelled ground, joined by roads. Switch to the **World** mode, set the size, seed and effects, and press **Generate World**; generating again replaces the
+previous world and its places. **Export World** writes one `.glb` per chunk, `world.json` and the maps (only for a world
+generated since Blender was started). It can also run from the command line in the repo folder:
 
 ```
 blender --factory-startup -b -P tools/generate_world.py -- <out folder> [size m] [cell m] [seed] [options]

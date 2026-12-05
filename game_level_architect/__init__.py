@@ -47,6 +47,7 @@ from .ui import (
     WFC_FloorProfile, _update_door_height, _update_level_height, _update_sub_levels_per_floor,
     _update_wall_height, classes,
 )
+from .modes import register_modes, unregister_modes
 
 _MODULES = (
     "common",
@@ -73,6 +74,7 @@ _MODULES = (
     "plan_ops",
     "export",
     "ui",
+    "modes",
 )
 # Shared state that changes while building: read through the module that owns it, never copied.
 _SHARED_STATE = {"_ACTIVE_SKIN": "styles", "_INK_PAPER": "styles", "_INK_IMAGES": "styles"}
@@ -697,8 +699,12 @@ def register():
         description="Which step's settings the panel below shows",
     )
 
+    register_modes()
+
+
 
 def unregister():
+    unregister_modes()
     del bpy.types.Scene.wfc_width
     del bpy.types.Scene.wfc_length
     del bpy.types.Scene.wfc_height
